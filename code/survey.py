@@ -21,6 +21,7 @@ import csv
 import random
 import re
 import sys
+import textwrap
 import time
 import unicodedata
 from pathlib import Path
@@ -170,7 +171,7 @@ def main() -> None:
         last = info["lemmas"][-1] if n else "-"
         tag = "fetched" if fetched else "cached "
         print(f"[{tag}] {prefix!r:8} entries={n:<3} pages={info['pages']:<3} "
-              f"first={first}  last={last}")
+              f"{first} :: {last}")
 
     # ---- Summary ----
     total_pages = sum(r["pages"] for r in results)
@@ -179,36 +180,25 @@ def main() -> None:
               for r in results)
     high = sum(len(r["lemmas"]) if r["pages"] == 1 else r["pages"] * PAGE_SIZE
                for r in results)
-
-    print("\n=== SUMMARY ===")
-    print(f"Total pages across all groups: {total_pages}")
-    print(f"Requests still needed for the full fetch (page 1 of each is cached): {remaining}")
-    print(f"Estimated entries: {low} to {high}")
     mins = remaining * DELAY_SEC / 60
-    print(f"Estimated time at the current delay: about {mins:.0f} minutes")
 
+    # Optional variables
     empties = [r["prefix"] for r in results if not r["lemmas"]]
-    if empties:
-        print(f"\nGroups that returned ZERO entries: {empties}")
-        print("  (could be a prefix the server expects in a different form, or truly empty)")
-
     short = [r["prefix"] for r in results if r["pages"] > 1 and len(r["lemmas"]) != PAGE_SIZE]
-    if short:
-        print(f"\nWarning: multi-page groups whose first page isn't {PAGE_SIZE} entries: {short}")
 
-    seen, dups = {}, 0
-    for r in results:
-        for eid in r["ids"]:
-            if eid in seen:
-                dups += 1
-            seen[eid] = r["prefix"]
-    print(f"\nDuplicate entry IDs across groups' first pages: {dups}")
-
-    off = [(r["prefix"], l) for r in results for l in r["lemmas"]
-           if not norm(l).startswith(norm(r["prefix"]))]
-    print(f"Lemmas on first pages that don't start with their group's prefix: {len(off)}")
-    for p, l in off[:10]:
-        print(f"  group {p!r}: {l}")
+    summary_output = textwrap.dedent(f"""\
+        
+        === SUMMARY ===
+        Total pages across all groups: {total_pages}
+        Requests still needed for the full fetch (page 1 of each is cached): {remaining}
+        Estimated entries: {low} to {high}
+        Estimated time at the current delay: about {mins:.0f} minutes
+        
+        Groups that returned ZERO entries: {empties}
+        Multi-page groups whose first page isn't {PAGE_SIZE} entries: {short}
+    """)
+    sys.stdout.write(summary_output)
+    sys.stdout.flush()
 
     with OUT_CSV.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
