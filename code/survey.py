@@ -66,8 +66,9 @@ HEADERS = {
 
 
 def cache_path(prefix: str, offset: int = 0) -> Path:
-    # Same naming scheme as probe.py, so the cached 'a' page is reused.
-    return CACHE_DIR / f"{LANG}_{quote(prefix, safe='')}_{offset}.html"
+    """ Re-use previously-retrieved payloads to not burden the dictionary. """
+    url_prefix = quote(prefix, safe='')
+    return CACHE_DIR / f"{LANG}_{url_prefix}_{offset}.html"
 
 
 def fetch_one(session: requests.Session, prefix: str) -> bytes:
