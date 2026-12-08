@@ -167,12 +167,6 @@ def main() -> None:
         print(f"[{tag}] {prefix!r:8} entries={n:<3} pages={info['pages']:<3} "
               f"first={first}  last={last}")
 
-        if fetched:
-            empty_streak = empty_streak + 1 if n == 0 else 0
-            if empty_streak >= MAX_EMPTY_STREAK:
-                sys.exit(f"\n{MAX_EMPTY_STREAK} fetched prefixes in a row returned zero "
-                         "entries. STOPPING so we can work out why before sending more.")
-
     # ---- Summary ----
     total_pages = sum(r["pages"] for r in results)
     remaining = sum(r["pages"] - 1 for r in results)
