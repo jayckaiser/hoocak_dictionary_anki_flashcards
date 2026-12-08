@@ -5,9 +5,9 @@ Page 1 of each group is already cached during survey.py, so it is never requeste
 
 Setup:   same folder as survey.py (it reuses its settings and parser)
 Usage:
-    python fetch.py --dry-run        # show the plan; sends nothing
-    python fetch.py                  # TEST RUN: at most 3 requests (default)
-    python fetch.py --max 100        # up to 100 requests this run
+    python code/fetch.py --dry-run        # show the plan; sends nothing
+    python code/fetch.py                  # TEST RUN: at most 3 requests (default)
+    python code/fetch.py --max 100        # up to 100 requests this run
 Safe to run as many times as you like: cached pages are never re-requested,
 so each run simply picks up where the last one stopped.
 

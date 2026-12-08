@@ -10,7 +10,7 @@ as a safeguard to determine the total load impact on the dictionary before
 beginning an ingestion.
 
 Setup:   pip install requests beautifulsoup4 lxml
-Run:     python survey.py
+Run:     python code/survey.py
 
 Rules built in:
   - Anything already in ./raw/ is never requested again (safe to re-run).

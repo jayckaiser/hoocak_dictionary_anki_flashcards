@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
 Parse: turns the cached HTML in ./raw/ into Anki-ready files. Works entirely
-offline; it never contacts the website, so you can re-run it as often as
+offline; it never contacts the website, so it can be re-run as often as
 necessary to fix or refine the parsing.
 
-Usage:   python parse.py
+Usage:   python code/parse.py
 Outputs (in ./out/):
     vocab.tsv      one row per dictionary entry
     examples.tsv   one row per example sentence (linked to its entry)
@@ -62,6 +62,7 @@ def strings_after_marker(p) -> str:
 
 
 def audio_src(node):
+    """ Extract audio source URL for future potential retrieval """
     a = node.select_one("audio") if node is not None else None
     return a.get("src") if a is not None and a.get("src") else None
 
@@ -127,6 +128,7 @@ def parse_card(chunk: str, warnings: list, where: str):
 
 
 def sort_key(path: Path):
+    """ Custom sort to ensure records are written in Hoocak dictionary order """
     m = FILE_RE.match(path.name)
     prefix, offset = (unquote(m.group(1)), int(m.group(2))) if m else (path.name, 0)
     idx = PREFIXES.index(prefix) if prefix in PREFIXES else 999
@@ -134,6 +136,7 @@ def sort_key(path: Path):
 
 
 def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
+    """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
             f.write("#separator:tab\n#html:false\n#guid column:1\n")
@@ -144,10 +147,12 @@ def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
 
 
 def main() -> None:
+    # Sort cached files into Hoocak alphabetical order.
     files = sorted((p for p in RAW.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
     if not files:
         sys.exit("No cached pages found in ./raw/")
 
+    # Validate each raw output for duplicates and empty text.
     warnings, entries, seen = [], [], set()
     dup_ids = 0
     for path in files:
@@ -168,15 +173,26 @@ def main() -> None:
         if got != expected:
             warnings.append(f"{path.name}: found {expected} lemma spans but parsed {got} entries")
 
+    # Format and write outputs as JSONL payloads and TSV flashcards
     OUT.mkdir(exist_ok=True)
 
     vocab_rows, ex_rows = [], []
     for e in entries:
-        vocab_rows.append([e["entry_id"], e["lemma"], e["pos"], e["definition"],
-                           "; ".join(e["domains"]), ", ".join(e["variants"]), e["notes"], e["kind"]])
-        for i, ex in enumerate(e["examples"], 1):
-            ex_rows.append([f"{e['entry_id']}-{i}", e["entry_id"], ex["hoocak"], ex["english"],
-                            e["lemma"], e["definition"]])
+        # Write the vocab flashcards...
+        vocab_rows.append([
+            e["entry_id"], e["lemma"], e["pos"], e["definition"],
+            "; ".join(e["domains"]), ", ".join(e["variants"]),
+            e["notes"], e["kind"]
+        ])
+
+        # And the example sentences...
+        # (Note that if more sentences are added later, these indexes will break!)
+        for idx, ex in enumerate(e["examples"], 1):
+            ex_rows.append([
+                f"{e['entry_id']}-{idx}", e["entry_id"],
+                ex["hoocak"], ex["english"],
+                e["lemma"], e["definition"]
+        ])
 
     write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
     write_tsv(OUT / "examples.tsv", EX_COLS, ex_rows, "example_id")
