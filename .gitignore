@@ -1,0 +1,14 @@
+# Collected dictionary data: belongs to the Ho-Chunk Nation, do not publish
+raw/
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
