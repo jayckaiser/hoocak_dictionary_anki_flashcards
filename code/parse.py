@@ -18,15 +18,13 @@ import csv
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
 from urllib.parse import unquote
 
 from bs4 import BeautifulSoup, Comment, NavigableString
 
-try:
-    from survey import PREFIXES
-except ImportError:
-    PREFIXES = []
+from survey import PREFIXES
 
 RAW = Path("raw")
 OUT = Path("out")
@@ -186,17 +184,22 @@ def main() -> None:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
-    print(f"Files parsed:        {len(files)}")
-    print(f"Entries:             {len(entries)}")
-    print(f"  affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}")
-    print(f"Example sentences:   {len(ex_rows)}")
-    print(f"Duplicate IDs skipped: {dup_ids}")
-    print(f"Warnings:            {len(warnings)}")
-    for w in warnings[:25]:
-        print("  -", w)
-    if len(warnings) > 25:
-        print(f"  ... and {len(warnings) - 25} more")
-    print(f"\nWrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl")
+    # ---- Summary ----
+    warnings_str = "\n        ".join(f"  - {w}" for w in warnings)  # required to be defined outside summary f-string below
+
+    summary = textwrap.dedent(f"""\
+        Files parsed:        {len(files)}
+        Entries:             {len(entries)}
+          affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}
+        Example sentences:   {len(ex_rows)}
+        Duplicate IDs skipped: {dup_ids}
+        Warnings:            {len(warnings)}
+        {warnings_str}
+
+        Wrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl
+    """)
+    sys.stdout.write(summary)
+    sys.stdout.flush()
 
 
 if __name__ == "__main__":
