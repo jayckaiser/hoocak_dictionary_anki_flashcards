@@ -31,12 +31,9 @@ POST https://dictionary.hochunk.org/index.php/Search
 lang=L&word=<prefix>&token=7&page=<offset>
 ```
 
-- `word` is a prefix, and the site's alphabet bar defines 39 active prefix
-  groups (for example `a`, `aa`, `ą`, `ąą`, `k`, `k’`, ...).
-  - Note that groups do not overlap: `a` does not return `aa` or `ą` entries.
+- `word` is a prefix, and the site's alphabet bar defines 39 active prefix groups (for example `a`, `aa`, `ą`, `ąą`, `k`, `k’`, ...). Note that groups do not overlap: `a` does not return `aa` or `ą` entries.
 - `page` is a row offset in steps of 25.
-- The response is an HTML fragment with up to 25 entries and a pagination
-  `<nav>` whose links carry `data-ci-pagination-page` values.
+- The response is an HTML fragment with up to 25 entries and a pagination `<nav>` whose links carry `data-ci-pagination-page` values.
 
 ## Pipeline
 
