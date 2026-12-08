@@ -28,7 +28,7 @@ from urllib.parse import quote
 import requests
 from bs4 import BeautifulSoup
 
-CONTACT = "jayckaiser@gmail.com"  # <-- REPLACE with your real email address
+CONTACT = "jayckaiser@gmail.com"
 
 URL = "https://dictionary.hochunk.org/index.php/Search"
 LANG = "L"
@@ -133,8 +133,6 @@ def main() -> None:
         mins = len(to_fetch) * sum(DELAY_RANGE) / 2 / 60
         print(f"At {DELAY_RANGE[0]:.0f}-{DELAY_RANGE[1]:.0f}s between requests, "
               f"that is roughly {mins:.0f} minutes.")
-        if CONTACT == "you@example.com":
-            sys.exit("Edit CONTACT at the top of this file first.")
         if input("Proceed? [y/N] ").strip().lower() != "y":
             sys.exit("Aborted. Nothing was requested.")
 
