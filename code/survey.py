@@ -2,19 +2,20 @@
 """
 Survey: requests page 1 (offset 0) of every active prefix group on the
 Ho-Chunk dictionary, caches each raw response to ./raw/, and reports how many
-pages each group has. Run once; the output tells us the exact request count
-for the full fetch before anything else is requested.
+pages each group has.
+
+This script is run only once; the output tells us the exact request count
+for the full fetch before anything else is requested. This script was built
+as a safeguard to determine the total load impact on the dictionary before
+beginning an ingestion.
 
 Setup:   pip install requests beautifulsoup4 lxml
 Run:     python survey.py
 
 Rules built in:
   - Anything already in ./raw/ is never requested again (safe to re-run).
-  - One request at a time, with a random 8-12 second pause between requests.
+  - One request at a time, with a 10-second pause between requests.
   - No retries. Any non-200 response or network error stops the script.
-  - Stops if 3 freshly fetched prefixes in a row return zero entries
-    (could mean a block, or a prefix typed in a form the server doesn't expect).
-  - Asks for confirmation before sending anything.
 """
 import csv
 import random
@@ -31,13 +32,12 @@ from bs4 import BeautifulSoup
 CONTACT = "jayckaiser@gmail.com"
 
 URL = "https://dictionary.hochunk.org/index.php/Search"
-LANG = "L"
-TOKEN = "7"
-PAGE_SIZE = 25
-DELAY_RANGE = (8.0, 12.0)  # seconds between requests
-MAX_EMPTY_STREAK = 3
+LANG = "L"  # L = Ho-Chunk; E = English
+TOKEN = "7"  # hard-coded in response payload form-data
+PAGE_SIZE = 25  # max records returned per page
+DELAY_SEC = 10  # seconds between requests
 
-CACHE_DIR = Path("raw")
+CACHE_DIR = Path("raw")  # reuses previously-retrieved payloads
 OUT_CSV = Path("survey.csv")
 
 # The 39 active buttons from the site's alphabet bar ('u' and 'y' are greyed
@@ -55,7 +55,7 @@ PREFIXES = [
 ]
 
 HEADERS = {
-    "User-Agent": f"HocakFlashcardSurvey/0.1 (personal study project; contact: {CONTACT})",
+    "User-Agent": f"HocakFlashcardSurvey/0.1 (personal study project; contact {CONTACT})",
     "Accept": "*/*",
     "Accept-Language": "en-US,en;q=0.9",
     # The site's own front end sends these on every Search call.
@@ -131,8 +131,8 @@ def main() -> None:
     print(f"{len(PREFIXES)} prefix groups: {cached} already cached, "
           f"{len(to_fetch)} new requests needed.")
     if to_fetch:
-        mins = len(to_fetch) * sum(DELAY_RANGE) / 2 / 60
-        print(f"At {DELAY_RANGE[0]:.0f}-{DELAY_RANGE[1]:.0f}s between requests, "
+        mins = len(to_fetch) * DELAY_SEC / 60
+        print(f"At {DELAY_SEC}s between requests, "
               f"that is roughly {mins:.0f} minutes.")
         if input("Proceed? [y/N] ").strip().lower() != "y":
             sys.exit("Aborted. Nothing was requested.")
@@ -151,7 +151,7 @@ def main() -> None:
             fetched = False
         else:
             if made_request:
-                time.sleep(random.uniform(*DELAY_RANGE))
+                time.sleep(DELAY_SEC)
             raw = fetch_one(session, prefix)
             made_request = True
             fetched = True
@@ -185,7 +185,7 @@ def main() -> None:
     print(f"Total pages across all groups: {total_pages}")
     print(f"Requests still needed for the full fetch (page 1 of each is cached): {remaining}")
     print(f"Estimated entries: {low} to {high}")
-    mins = remaining * sum(DELAY_RANGE) / 2 / 60
+    mins = remaining * DELAY_SEC / 60
     print(f"Estimated time at the current delay: about {mins:.0f} minutes")
 
     empties = [r["prefix"] for r in results if not r["lemmas"]]
