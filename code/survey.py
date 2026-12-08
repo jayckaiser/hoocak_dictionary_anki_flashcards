@@ -18,7 +18,6 @@ Rules built in:
   - No retries. Any non-200 response or network error stops the script.
 """
 import csv
-import random
 import re
 import sys
 import textwrap
@@ -72,11 +71,11 @@ def cache_path(prefix: str, offset: int = 0) -> Path:
     return CACHE_DIR / f"{LANG}_{url_prefix}_{offset}.html"
 
 
-def fetch_one(session: requests.Session, prefix: str) -> bytes:
+def fetch_one(session: requests.Session, prefix: str, offset: int = 0) -> bytes:
     try:
         resp = session.post(
             URL,
-            data={"lang": LANG, "word": prefix, "token": TOKEN, "page": 0},
+            data={"lang": LANG, "word": prefix, "token": TOKEN, "page": offset},
             timeout=30,
         )
     except requests.RequestException as exc:
@@ -89,9 +88,7 @@ def fetch_one(session: requests.Session, prefix: str) -> bytes:
         print("\nIf this is a block (403/429/challenge page), do not work around it. "
               "Contact the Ho-Chunk Nation instead.")
         sys.exit(1)
-
-    CACHE_DIR.mkdir(exist_ok=True)
-    cache_path(prefix).write_bytes(resp.content)
+    
     return resp.content
 
 
@@ -158,9 +155,13 @@ def main() -> None:
         else:
             if made_request:
                 time.sleep(DELAY_SEC)
-            raw = fetch_one(session, prefix)
             made_request = True
             fetched = True
+
+            # Write the raw response to the cache directory
+            raw = fetch_one(session, prefix)
+            CACHE_DIR.mkdir(exist_ok=True)
+            cache_path(prefix).write_bytes(raw)
 
         info = parse_page(raw)
         info["prefix"] = prefix

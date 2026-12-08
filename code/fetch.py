@@ -29,8 +29,8 @@ import time
 
 import requests
 
-from survey import (CACHE_DIR, CONTACT, DELAY_RANGE, HEADERS, LANG, PAGE_SIZE,
-                    PREFIXES, TOKEN, URL, cache_path, parse_page)
+from survey import (CACHE_DIR, CONTACT, DELAY_SEC, HEADERS, LANG, PAGE_SIZE,
+                    PREFIXES, TOKEN, URL, cache_path, fetch_one, parse_page)
 
 
 def build_plan() -> list:
@@ -91,28 +91,12 @@ def main() -> None:
 
     for prefix, offset, pages in batch:
         if made:
-            time.sleep(random.uniform(*DELAY_RANGE))
+            time.sleep(DELAY_SEC)
 
-        try:
-            resp = session.post(
-                URL,
-                data={"lang": LANG, "word": prefix, "token": TOKEN, "page": offset},
-                timeout=30,
-            )
-        except requests.RequestException as exc:
-            sys.exit(f"\nNetwork error at word={prefix!r} page={offset}: {exc}\n"
-                     "STOPPING. Not retrying.")
-        made += 1
+        # Fetch and parse
+        raw = fetch_one(session, prefix, offset)
+        info = parse_page(raw)
 
-        if resp.status_code != 200:
-            print(f"\nStatus {resp.status_code} at word={prefix!r} page={offset}. "
-                  "STOPPING. Not retrying.")
-            print(resp.text[:300])
-            print("\nIf this is a block (403/429/challenge page), do not work around it. "
-                  "Contact the Ho-Chunk Nation instead.")
-            sys.exit(1)
-
-        info = parse_page(resp.content)
         ids = info["ids"]
         is_last = offset // PAGE_SIZE == pages - 1
 
