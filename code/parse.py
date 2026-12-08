@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
 Parse: turns the cached HTML in ./raw/ into Anki-ready files. Works entirely
-offline; it never contacts the website, so you can re-run it as often as you
-like while we fix or refine the parsing.
+offline; it never contacts the website, so you can re-run it as often as
+necessary to fix or refine the parsing.
 
 Usage:   python parse.py
 Outputs (in ./out/):
     vocab.tsv      one row per dictionary entry
     examples.tsv   one row per example sentence (linked to its entry)
-    corpus.jsonl   everything, including audio URLs, for later use
+    corpus.jsonl   lemma payloads, including example sentences and audio URLs
 
 TSV columns (no header row; Anki reads the #columns line instead):
     vocab:    entry_id, lemma, pos, definition, domains, variants, notes, kind
-    examples: example_id, entry_id, hocak, english, lemma, definition
+    examples: example_id, entry_id, hoocak, english, lemma, definition
 """
 import csv
 import json
@@ -35,7 +35,7 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind"]
-EX_COLS = ["example_id", "entry_id", "hocak", "english", "lemma", "definition"]
+EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition"]
 
 
 def clean(s: str) -> str:
@@ -103,13 +103,13 @@ def parse_card(chunk: str, warnings: list, where: str):
         p = ex.find_parent("p")
         if p is None:
             continue
-        hocak = clean(ex.get_text()).lstrip("\u2022").strip()
+        hoocak = clean(ex.get_text()).lstrip("\u2022").strip()
         english = strings_after_marker(p)
         audio = audio_src(p.select_one("span.Audio"))
-        if not hocak or not english:
+        if not hoocak or not english:
             warnings.append(f"{where}: entry {entry_id} ({lemma}) has an example with "
-                            f"empty {'Hocak' if not hocak else 'English'} text")
-        examples.append({"hocak": hocak, "english": english, "audio": audio})
+                            f"empty {'Hoocak' if not hoocak else 'English'} text")
+        examples.append({"hoocak": hoocak, "english": english, "audio": audio})
 
     return {
         "entry_id": entry_id,
@@ -175,7 +175,7 @@ def main() -> None:
         vocab_rows.append([e["entry_id"], e["lemma"], e["pos"], e["definition"],
                            "; ".join(e["domains"]), ", ".join(e["variants"]), e["notes"], e["kind"]])
         for i, ex in enumerate(e["examples"], 1):
-            ex_rows.append([f"{e['entry_id']}-{i}", e["entry_id"], ex["hocak"], ex["english"],
+            ex_rows.append([f"{e['entry_id']}-{i}", e["entry_id"], ex["hoocak"], ex["english"],
                             e["lemma"], e["definition"]])
 
     write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")

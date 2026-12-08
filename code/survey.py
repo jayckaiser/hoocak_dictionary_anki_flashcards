@@ -55,7 +55,7 @@ PREFIXES = [
 ]
 
 HEADERS = {
-    "User-Agent": f"HocakFlashcardSurvey/0.1 (personal study project; contact {CONTACT})",
+    "User-Agent": f"HoocakDictionary-AnkiFlashcards/0.1 (personal study project; contact {CONTACT})",
     "Accept": "*/*",
     "Accept-Language": "en-US,en;q=0.9",
     # The site's own front end sends these on every Search call.

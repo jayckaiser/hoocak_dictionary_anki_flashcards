@@ -96,7 +96,7 @@ The complete record: one JSON object per line, one line per dictionary entry.
 | `notes` | Notes text, if any |
 | `kind` | `word`, or `affix/clitic` for entries marked with `-` or `=` |
 | `audio_male`, `audio_female` | Links to audio files (not downloaded) |
-| `examples` | List of `{hocak, english, audio}` objects |
+| `examples` | List of `{hoocak, english, audio}` objects |
 
 ### `vocab.tsv` and `examples.tsv`
 
@@ -105,7 +105,7 @@ The same data flattened into the two shapes Anki imports. They are separate beca
 | File | One row is | Columns |
 |---|---|---|
 | `vocab.tsv` | a dictionary entry | `entry_id`, `lemma`, `pos`, `definition`, `domains`, `variants`, `notes`, `kind` |
-| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hocak`, `english`, `lemma`, `definition` |
+| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hoocak`, `english`, `lemma`, `definition` |
 
 `example_id` is the entry ID plus a counter (for example `686748-1`), and `entry_id` links each sentence to its parent entry. The `lemma` and
 `definition` columns on `examples.tsv` repeat the parent entry's values so the back of a sentence card can show the dictionary form and its meaning.
