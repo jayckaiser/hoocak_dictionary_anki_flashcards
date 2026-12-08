@@ -95,6 +95,10 @@ def fetch_one(session: requests.Session, prefix: str) -> bytes:
 
 
 def parse_page(raw: bytes) -> dict:
+    """
+    This is a simple parser that retrieves the lemmas, word IDs, and pagination
+    count from a single fetched HTML output. 
+    """
     soup = BeautifulSoup(raw.decode("utf-8", errors="replace"), "lxml")
 
     lemmas = [s.get_text(strip=True) for s in soup.select("span.Entry__Lemma")]
@@ -120,6 +124,7 @@ def parse_page(raw: bytes) -> dict:
 
 
 def norm(s: str) -> str:
+    # Normalization Form C is the standard encoding for web text interchange.
     s = unicodedata.normalize("NFC", s).lower().replace("'", "\u2019")
     return s
 
