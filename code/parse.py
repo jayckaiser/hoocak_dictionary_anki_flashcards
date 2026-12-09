@@ -19,6 +19,7 @@ import json
 import re
 import sys
 import textwrap
+import unicodedata
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -34,14 +35,21 @@ FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
-VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind"]
-EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition"]
+VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind", "tags"]
+EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition", "tags"]
 
 
 def clean(s: str) -> str:
     """Collapse whitespace and remove stray space before punctuation."""
     s = re.sub(r"\s+", " ", s).strip()
     return re.sub(r"\s+([,;:.!?])", r"\1", s)
+
+
+def make_tag(value: str) -> str:
+    """Anki tags can't contain spaces, so turn every run of characters that
+    isn't a letter, digit, underscore, or hyphen into a single underscore."""
+    value = unicodedata.normalize("NFC", value).strip()
+    return re.sub(r"[^\w-]+", "_", value).strip("_")
 
 
 def text_of(node) -> str:
@@ -156,6 +164,22 @@ def parse_card(chunk: str, warnings: list, where: str):
                             f"empty {'Hoocak' if not hoocak else 'English'} text")
         examples.append({"hoocak": hoocak, "english": english, "audio": audio})
 
+    # Prepare missing attributes in returned payload.
+    if lemma.startswith("-") or "affix" in pos.lower():
+        kind = "affix"
+    elif lemma.startswith("="):
+        kind = "clitic"
+    else:
+        kind = "word"
+
+    tags = []
+    if pos_tag := make_tag(pos):
+        tags.append(f"pos::{pos_tag}")
+    tags.append(f"kind::{make_tag(kind)}")
+    for d in dict.fromkeys(domains):  # de-duplicated, order kept
+        if domain_tag := make_tag(d):
+            tags.append(f"domain::{domain_tag}")
+
     return {
         "entry_id": entry_id,
         "lemma": lemma,
@@ -164,7 +188,8 @@ def parse_card(chunk: str, warnings: list, where: str):
         "domains": domains,
         "variants": variants,
         "notes": notes,
-        "kind": "affix/clitic" if lemma.startswith(("-", "=")) or "affix" in pos.lower() else "word",
+        "kind": kind,
+        "tags": tags,
         "audio_male": audio_src(soup.select_one("span.Entry__AudioMale")),
         "audio_female": audio_src(soup.select_one("span.Entry__AudioFemale")),
         "examples": examples,
@@ -185,6 +210,7 @@ def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
         if ANKI_HEADERS:
             f.write("#separator:tab\n#html:false\n#guid column:1\n")
             f.write("#columns:" + "\t".join(cols) + "\n")
+            f.write(f"#tags column:{cols.index('tags') + 1}\n")
         w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
         for r in rows:
             w.writerow(r)
@@ -217,7 +243,7 @@ def main() -> None:
         if got != expected:
             warnings.append(f"{path.name}: found {expected} lemma spans but parsed {got} entries")
 
-    # Format and write outputs as JSONL payloads and TSV flashcards
+    # Format the outputs as JSONL payloads and TSV flashcards
     OUT.mkdir(exist_ok=True)
 
     vocab_rows, ex_rows = [], []
@@ -226,7 +252,7 @@ def main() -> None:
         vocab_rows.append([
             e["entry_id"], e["lemma"], e["pos"], e["definition"],
             "; ".join(e["domains"]), ", ".join(e["variants"]),
-            e["notes"], e["kind"]
+            e["notes"], e["kind"], " ".join(e["tags"])
         ])
 
         # And the example sentences...
@@ -235,9 +261,10 @@ def main() -> None:
             ex_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
-                e["lemma"], e["definition"]
+                e["lemma"], e["definition"], " ".join(e["tags"])
         ])
 
+    # Write all files to disk.
     write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
     write_tsv(OUT / "examples.tsv", EX_COLS, ex_rows, "example_id")
     with (OUT / "corpus.jsonl").open("w", encoding="utf-8") as f:

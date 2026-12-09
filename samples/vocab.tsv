@@ -1,7 +1,8 @@
 #separator:tab
 #html:false
 #guid column:1
-#columns:entry_id	lemma	pos	definition	domains	variants	notes	kind
-000001	placeholder-word	noun	placeholder definition one; placeholder definition two	Placeholder Domain A	placeholder-variant		word
-000002	-placeholder-affix	affix	placeholder meaning	Placeholder Domain B			affix/clitic
-000003	placeholder-multisense	verb	1. placeholder first sense 2. placeholder second sense; placeholder alternate gloss	Placeholder Domain A; Placeholder Domain C			word
+#tags column:9
+#columns:entry_id	lemma	pos	definition	domains	variants	notes	kind	tags
+000001	placeholder-word	noun	placeholder definition one; placeholder definition two	Placeholder Domain A	placeholder-variant		word	pos::noun kind::word domain::Placeholder_Domain_A
+000002	-placeholder-affix	affix	placeholder meaning	Placeholder Domain B			affix/clitic	pos::affix kind::affix_clitic domain::Placeholder_Domain_B
+000003	placeholder-multisense	verb	1. placeholder first sense 2. placeholder second sense; placeholder alternate gloss	Placeholder Domain A; Placeholder Domain C			word	pos::verb kind::word domain::Placeholder_Domain_A domain::Placeholder_Domain_C
