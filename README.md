@@ -112,6 +112,16 @@ The same data flattened into the two shapes Anki imports. They are separate beca
 
 Both files are UTF-8, tab-separated, and begin with `#` header lines that newer versions of Anki (2.1.54+) read to set the separator, the unique-ID column, and the column names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
 
+### Sample files
+ 
+The [`samples/`](samples/) folder holds small example versions of all three files so you can see the exact format without running anything.
+**They contain synthetic placeholder data only. No real dictionary content is included.**
+They were produced by running the real parser on made-up HTML, and they show:
+ 
+- a regular entry with two example sentences, a variant, and audio links,
+- an affix entry (the `-` marker, with `kind` set to `affix/clitic`),
+- an entry with two numbered senses and no example sentences.
+
 ## Importing into Anki
 
 1. Create a note type for vocabulary and one for example sentences, with fields matching the columns above.
