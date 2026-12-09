@@ -68,45 +68,89 @@ def audio_src(node):
 
 
 def parse_card(chunk: str, warnings: list, where: str):
+    """ Note that all comments in this section were written by AI.
+        I have not verified everything in this section.
+    """
     soup = BeautifulSoup(chunk, "lxml")
 
+    # --- Find the entry's numeric ID -------------------------------------
+    # Every card has "Leave a Comment" icons whose onclick looks like
+    # openModal("aa", "684570"): the headword and the dictionary's ID for the
+    # entry. We scan every tag with such an onclick and pull out the ID
+    # (group 2 of MODAL_RE) from the first one that matches. The ID appears
+    # twice per card, so stopping at the first is enough. BeautifulSoup has
+    # already decoded &quot; into real quotes, which is what the regex expects.
     entry_id = None
     for tag in soup.find_all(attrs={"onclick": re.compile("openModal")}):
-        m = MODAL_RE.search(tag["onclick"])
-        if m:
+        if m := MODAL_RE.search(tag["onclick"]):
             entry_id = m.group(2)
             break
+
+    # --- Headword, plus a check that the card is usable ------------------
+    # The headword lives in span.Entry__Lemma. text_of() joins its text and
+    # collapses stray whitespace. Without an ID or a headword we can't build a
+    # meaningful row, so we log a warning and return None. The caller then
+    # skips this card instead of writing a broken row.
     lemma = text_of(soup.select_one("span.Entry__Lemma"))
     if not entry_id or not lemma:
         warnings.append(f"{where}: card without id/lemma skipped")
         return None
 
+    # --- Part of speech --------------------------------------------------
+    # "noun", "adverb", "affix", etc. If the span is missing, text_of()
+    # returns an empty string rather than failing.
     pos = text_of(soup.select_one("span.Entry__PartOfSpeech"))
 
+    # --- Definitions -----------------------------------------------------
+    # The site wraps each numbered sense in span.Sense, and a sense can hold
+    # several glosses (span.Definition__Definition), such as "arm" and
+    # "appendage, tentacle". For each sense we gather its non-empty glosses
+    # and join them with "; ", so each sense becomes one string.
     senses = []
     for sense in soup.select("span.Sense"):
         defs = [text_of(d) for d in sense.select("span.Definition__Definition")]
         defs = [d for d in defs if d]
         if defs:
             senses.append("; ".join(defs))
+    # Fallback: if an entry has no span.Sense wrapper at all, take every
+    # gloss on the card directly.
     if not senses:
         senses = [d for d in (text_of(x) for x in soup.select("span.Definition__Definition")) if d]
+
+    # One sense stays as plain text. Several senses are numbered
+    # ("1. ... 2. ...") so they stay distinguishable in a single field.
     definition = senses[0] if len(senses) == 1 else " ".join(f"{i}. {s}" for i, s in enumerate(senses, 1))
     if not definition:
         warnings.append(f"{where}: entry {entry_id} ({lemma}) has no definition")
 
+    # --- Domains, variants, and notes ------------------------------------
+    # domains: every semantic-domain label on the card (an entry can have more
+    #   than one, such as "Physical Spatial" and "Psychic Cognition").
+    # variants: for each "Variant:" block, take only the word forms (the
+    #   span.wordclickL elements), so the "Variant:" label text is left out.
+    # notes: the free-text notes span, which is empty for most entries.
     domains = [text_of(x) for x in soup.select("span.SemanticDomain__SemDomLabel")]
     variants = [text_of(w) for v in soup.select("span.VariantForm") for w in v.select("span.wordclickL")]
     notes = text_of(soup.select_one("span.Notes"))
 
+    # --- Example sentences -----------------------------------------------
+    # Each example's Hoocąk sentence sits in a span.Example. Its English
+    # translation and audio are siblings of that span, not children, so we
+    # climb to the enclosing <p> to reach all three.
     examples = []
     for ex in soup.select("span.Example"):
         p = ex.find_parent("p")
         if p is None:
             continue
+        # The span's text starts with a "•" bullet, which we strip off.
         hoocak = clean(ex.get_text()).lstrip("\u2022").strip()
+        # English: gathers every text node after the empty
+        # span.Example__Translation marker. This keeps the commas that sit
+        # between the word spans, which joining span text alone would lose.
         english = strings_after_marker(p)
+        # Audio link for the sentence, or None if there isn't one.
         audio = audio_src(p.select_one("span.Audio"))
+        # Flag an example missing either side so we can check it by hand.
         if not hoocak or not english:
             warnings.append(f"{where}: entry {entry_id} ({lemma}) has an example with "
                             f"empty {'Hoocak' if not hoocak else 'English'} text")
