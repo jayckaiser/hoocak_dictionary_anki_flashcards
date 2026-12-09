@@ -69,7 +69,7 @@ def audio_src(node):
 
 def parse_card(chunk: str, warnings: list, where: str):
     """ Note that all comments in this section were written by AI.
-        I have not verified everything in this section.
+        I have not reviewed the logic in this function.
     """
     soup = BeautifulSoup(chunk, "lxml")
 
