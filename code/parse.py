@@ -1,32 +1,30 @@
 #!/usr/bin/env python3
 """
 Parse: turns the cached HTML in ./raw/ into Anki-ready files. Works entirely
-offline; it never contacts the website, so you can re-run it as often as you
-like while we fix or refine the parsing.
+offline; it never contacts the website, so it can be re-run as often as
+necessary to fix or refine the parsing.
 
-Usage:   python parse.py
+Usage:   python code/parse.py
 Outputs (in ./out/):
     vocab.tsv      one row per dictionary entry
     examples.tsv   one row per example sentence (linked to its entry)
-    corpus.jsonl   everything, including audio URLs, for later use
+    corpus.jsonl   lemma payloads, including example sentences and audio URLs
 
 TSV columns (no header row; Anki reads the #columns line instead):
     vocab:    entry_id, lemma, pos, definition, domains, variants, notes, kind
-    examples: example_id, entry_id, hocak, english, lemma, definition
+    examples: example_id, entry_id, hoocak, english, lemma, definition
 """
 import csv
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
 from urllib.parse import unquote
 
 from bs4 import BeautifulSoup, Comment, NavigableString
 
-try:
-    from survey import PREFIXES
-except ImportError:
-    PREFIXES = []
+from survey import PREFIXES
 
 RAW = Path("raw")
 OUT = Path("out")
@@ -37,7 +35,7 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind"]
-EX_COLS = ["example_id", "entry_id", "hocak", "english", "lemma", "definition"]
+EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition"]
 
 
 def clean(s: str) -> str:
@@ -64,54 +62,99 @@ def strings_after_marker(p) -> str:
 
 
 def audio_src(node):
+    """ Extract audio source URL for future potential retrieval """
     a = node.select_one("audio") if node is not None else None
     return a.get("src") if a is not None and a.get("src") else None
 
 
 def parse_card(chunk: str, warnings: list, where: str):
+    """ Note that all comments in this section were written by AI.
+        I have not reviewed the logic in this function.
+    """
     soup = BeautifulSoup(chunk, "lxml")
 
+    # --- Find the entry's numeric ID -------------------------------------
+    # Every card has "Leave a Comment" icons whose onclick looks like
+    # openModal("aa", "684570"): the headword and the dictionary's ID for the
+    # entry. We scan every tag with such an onclick and pull out the ID
+    # (group 2 of MODAL_RE) from the first one that matches. The ID appears
+    # twice per card, so stopping at the first is enough. BeautifulSoup has
+    # already decoded &quot; into real quotes, which is what the regex expects.
     entry_id = None
     for tag in soup.find_all(attrs={"onclick": re.compile("openModal")}):
-        m = MODAL_RE.search(tag["onclick"])
-        if m:
+        if m := MODAL_RE.search(tag["onclick"]):
             entry_id = m.group(2)
             break
+
+    # --- Headword, plus a check that the card is usable ------------------
+    # The headword lives in span.Entry__Lemma. text_of() joins its text and
+    # collapses stray whitespace. Without an ID or a headword we can't build a
+    # meaningful row, so we log a warning and return None. The caller then
+    # skips this card instead of writing a broken row.
     lemma = text_of(soup.select_one("span.Entry__Lemma"))
     if not entry_id or not lemma:
         warnings.append(f"{where}: card without id/lemma skipped")
         return None
 
+    # --- Part of speech --------------------------------------------------
+    # "noun", "adverb", "affix", etc. If the span is missing, text_of()
+    # returns an empty string rather than failing.
     pos = text_of(soup.select_one("span.Entry__PartOfSpeech"))
 
+    # --- Definitions -----------------------------------------------------
+    # The site wraps each numbered sense in span.Sense, and a sense can hold
+    # several glosses (span.Definition__Definition), such as "arm" and
+    # "appendage, tentacle". For each sense we gather its non-empty glosses
+    # and join them with "; ", so each sense becomes one string.
     senses = []
     for sense in soup.select("span.Sense"):
         defs = [text_of(d) for d in sense.select("span.Definition__Definition")]
         defs = [d for d in defs if d]
         if defs:
             senses.append("; ".join(defs))
+    # Fallback: if an entry has no span.Sense wrapper at all, take every
+    # gloss on the card directly.
     if not senses:
         senses = [d for d in (text_of(x) for x in soup.select("span.Definition__Definition")) if d]
+
+    # One sense stays as plain text. Several senses are numbered
+    # ("1. ... 2. ...") so they stay distinguishable in a single field.
     definition = senses[0] if len(senses) == 1 else " ".join(f"{i}. {s}" for i, s in enumerate(senses, 1))
     if not definition:
         warnings.append(f"{where}: entry {entry_id} ({lemma}) has no definition")
 
+    # --- Domains, variants, and notes ------------------------------------
+    # domains: every semantic-domain label on the card (an entry can have more
+    #   than one, such as "Physical Spatial" and "Psychic Cognition").
+    # variants: for each "Variant:" block, take only the word forms (the
+    #   span.wordclickL elements), so the "Variant:" label text is left out.
+    # notes: the free-text notes span, which is empty for most entries.
     domains = [text_of(x) for x in soup.select("span.SemanticDomain__SemDomLabel")]
     variants = [text_of(w) for v in soup.select("span.VariantForm") for w in v.select("span.wordclickL")]
     notes = text_of(soup.select_one("span.Notes"))
 
+    # --- Example sentences -----------------------------------------------
+    # Each example's Hoocąk sentence sits in a span.Example. Its English
+    # translation and audio are siblings of that span, not children, so we
+    # climb to the enclosing <p> to reach all three.
     examples = []
     for ex in soup.select("span.Example"):
         p = ex.find_parent("p")
         if p is None:
             continue
-        hocak = clean(ex.get_text()).lstrip("\u2022").strip()
+        # The span's text starts with a "•" bullet, which we strip off.
+        hoocak = clean(ex.get_text()).lstrip("\u2022").strip()
+        # English: gathers every text node after the empty
+        # span.Example__Translation marker. This keeps the commas that sit
+        # between the word spans, which joining span text alone would lose.
         english = strings_after_marker(p)
+        # Audio link for the sentence, or None if there isn't one.
         audio = audio_src(p.select_one("span.Audio"))
-        if not hocak or not english:
+        # Flag an example missing either side so we can check it by hand.
+        if not hoocak or not english:
             warnings.append(f"{where}: entry {entry_id} ({lemma}) has an example with "
-                            f"empty {'Hocak' if not hocak else 'English'} text")
-        examples.append({"hocak": hocak, "english": english, "audio": audio})
+                            f"empty {'Hoocak' if not hoocak else 'English'} text")
+        examples.append({"hoocak": hoocak, "english": english, "audio": audio})
 
     return {
         "entry_id": entry_id,
@@ -129,6 +172,7 @@ def parse_card(chunk: str, warnings: list, where: str):
 
 
 def sort_key(path: Path):
+    """ Custom sort to ensure records are written in Hoocak dictionary order """
     m = FILE_RE.match(path.name)
     prefix, offset = (unquote(m.group(1)), int(m.group(2))) if m else (path.name, 0)
     idx = PREFIXES.index(prefix) if prefix in PREFIXES else 999
@@ -136,6 +180,7 @@ def sort_key(path: Path):
 
 
 def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
+    """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
             f.write("#separator:tab\n#html:false\n#guid column:1\n")
@@ -146,10 +191,12 @@ def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
 
 
 def main() -> None:
+    # Sort cached files into Hoocak alphabetical order.
     files = sorted((p for p in RAW.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
     if not files:
         sys.exit("No cached pages found in ./raw/")
 
+    # Validate each raw output for duplicates and empty text.
     warnings, entries, seen = [], [], set()
     dup_ids = 0
     for path in files:
@@ -170,15 +217,26 @@ def main() -> None:
         if got != expected:
             warnings.append(f"{path.name}: found {expected} lemma spans but parsed {got} entries")
 
+    # Format and write outputs as JSONL payloads and TSV flashcards
     OUT.mkdir(exist_ok=True)
 
     vocab_rows, ex_rows = [], []
     for e in entries:
-        vocab_rows.append([e["entry_id"], e["lemma"], e["pos"], e["definition"],
-                           "; ".join(e["domains"]), ", ".join(e["variants"]), e["notes"], e["kind"]])
-        for i, ex in enumerate(e["examples"], 1):
-            ex_rows.append([f"{e['entry_id']}-{i}", e["entry_id"], ex["hocak"], ex["english"],
-                            e["lemma"], e["definition"]])
+        # Write the vocab flashcards...
+        vocab_rows.append([
+            e["entry_id"], e["lemma"], e["pos"], e["definition"],
+            "; ".join(e["domains"]), ", ".join(e["variants"]),
+            e["notes"], e["kind"]
+        ])
+
+        # And the example sentences...
+        # (Note that if more sentences are added later, these indexes will break!)
+        for idx, ex in enumerate(e["examples"], 1):
+            ex_rows.append([
+                f"{e['entry_id']}-{idx}", e["entry_id"],
+                ex["hoocak"], ex["english"],
+                e["lemma"], e["definition"]
+        ])
 
     write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
     write_tsv(OUT / "examples.tsv", EX_COLS, ex_rows, "example_id")
@@ -186,17 +244,22 @@ def main() -> None:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
-    print(f"Files parsed:        {len(files)}")
-    print(f"Entries:             {len(entries)}")
-    print(f"  affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}")
-    print(f"Example sentences:   {len(ex_rows)}")
-    print(f"Duplicate IDs skipped: {dup_ids}")
-    print(f"Warnings:            {len(warnings)}")
-    for w in warnings[:25]:
-        print("  -", w)
-    if len(warnings) > 25:
-        print(f"  ... and {len(warnings) - 25} more")
-    print(f"\nWrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl")
+    # ---- Summary ----
+    warnings_str = "\n        ".join(f"  - {w}" for w in warnings)  # required to be defined outside summary f-string below
+
+    summary = textwrap.dedent(f"""\
+        Files parsed:        {len(files)}
+        Entries:             {len(entries)}
+          affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}
+        Example sentences:   {len(ex_rows)}
+        Duplicate IDs skipped: {dup_ids}
+        Warnings:            {len(warnings)}
+        {warnings_str}
+
+        Wrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl
+    """)
+    sys.stdout.write(summary)
+    sys.stdout.flush()
 
 
 if __name__ == "__main__":

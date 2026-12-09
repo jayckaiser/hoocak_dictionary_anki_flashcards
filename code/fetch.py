@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """
-Fetch: requests the remaining pages (offset 25, 50, ...) for every prefix
-group, using the page counts the survey already found. Page 1 of each group is
-already cached, so it is never requested again.
+Fetch: requests the remaining pages (offset 25, 50, ...) for every prefix group.
+Page 1 of each group is already cached during survey.py, so it is never requested again.
 
 Setup:   same folder as survey.py (it reuses its settings and parser)
 Usage:
-    python fetch.py --dry-run        # show the plan; sends nothing
-    python fetch.py                  # TEST RUN: at most 3 requests (default)
-    python fetch.py --max 100        # up to 100 requests this run
+    python code/fetch.py --dry-run        # show the plan; sends nothing
+    python code/fetch.py                  # TEST RUN: at most 3 requests (default)
+    python code/fetch.py --max 100        # up to 100 requests this run
 Safe to run as many times as you like: cached pages are never re-requested,
 so each run simply picks up where the last one stopped.
 
 Rules built in:
-  - One request at a time, random 8-12 second pause between requests.
+  - One request at a time, 10 second pause between requests.
   - No retries. Any non-200 response or network error stops the script.
   - Every fetched page is sanity-checked BEFORE it is cached. The script stops
     (and saves the page as <name>.html.suspect for inspection) if the page:
@@ -23,14 +22,13 @@ Rules built in:
   - Asks for confirmation before sending anything.
 """
 import argparse
-import random
 import sys
 import time
 
 import requests
 
-from survey import (CACHE_DIR, CONTACT, DELAY_RANGE, HEADERS, LANG, PAGE_SIZE,
-                    PREFIXES, TOKEN, URL, cache_path, parse_page)
+from survey import (CACHE_DIR, CONTACT, DELAY_SEC, HEADERS, LANG, PAGE_SIZE,
+                    PREFIXES, TOKEN, URL, cache_path, fetch_one, parse_page)
 
 
 def build_plan() -> list:
@@ -63,10 +61,11 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="show the plan and exit")
     args = ap.parse_args()
 
+    print("Reviewing cached files for pages still to fetch...")
     tasks = build_plan()
     batch = tasks[: args.max]
-    mins_all = len(tasks) * sum(DELAY_RANGE) / 2 / 60
-    mins_run = len(batch) * sum(DELAY_RANGE) / 2 / 60
+    mins_all = len(tasks) * DELAY_SEC / 60
+    mins_run = len(batch) * DELAY_SEC / 60
 
     print(f"Pages still to fetch overall: {len(tasks)} (about {mins_all:.0f} minutes in total)")
     print(f"This run would send: {len(batch)} request(s), about {mins_run:.0f} minute(s).")
@@ -91,28 +90,14 @@ def main() -> None:
 
     for prefix, offset, pages in batch:
         if made:
-            time.sleep(random.uniform(*DELAY_RANGE))
+            time.sleep(DELAY_SEC)
 
-        try:
-            resp = session.post(
-                URL,
-                data={"lang": LANG, "word": prefix, "token": TOKEN, "page": offset},
-                timeout=30,
-            )
-        except requests.RequestException as exc:
-            sys.exit(f"\nNetwork error at word={prefix!r} page={offset}: {exc}\n"
-                     "STOPPING. Not retrying.")
+        # Fetch and parse
+        raw = fetch_one(session, prefix, offset)
+        info = parse_page(raw)
         made += 1
 
-        if resp.status_code != 200:
-            print(f"\nStatus {resp.status_code} at word={prefix!r} page={offset}. "
-                  "STOPPING. Not retrying.")
-            print(resp.text[:300])
-            print("\nIf this is a block (403/429/challenge page), do not work around it. "
-                  "Contact the Ho-Chunk Nation instead.")
-            sys.exit(1)
-
-        info = parse_page(resp.content)
+        # Validate the payload and exit early at first sign of trouble.
         ids = info["ids"]
         is_last = offset // PAGE_SIZE == pages - 1
 
@@ -126,16 +111,18 @@ def main() -> None:
         if not is_last and len(ids) != PAGE_SIZE:
             problems.append(f"expected {PAGE_SIZE} entries, got {len(ids)}")
 
+        # Write the file to a suspect path to allow inspection
+        # without requiring deletion upon rerun.
         path = cache_path(prefix, offset)
         CACHE_DIR.mkdir(exist_ok=True)
         if problems:
             suspect = path.with_name(path.name + ".suspect")
-            suspect.write_bytes(resp.content)
+            suspect.write_bytes(raw)
             print(f"\nProblem at word={prefix!r} page={offset}: " + "; ".join(problems))
             print(f"Saved the response to {suspect} for inspection. STOPPING.")
             sys.exit(1)
 
-        path.write_bytes(resp.content)
+        path.write_bytes(raw)
         for e in ids:
             seen[e] = path.name
         first = info["lemmas"][0] if info["lemmas"] else "-"

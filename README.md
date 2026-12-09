@@ -31,12 +31,9 @@ POST https://dictionary.hochunk.org/index.php/Search
 lang=L&word=<prefix>&token=7&page=<offset>
 ```
 
-- `word` is a prefix, and the site's alphabet bar defines 39 active prefix
-  groups (for example `a`, `aa`, `ą`, `ąą`, `k`, `k’`, ...).
-  - Note that groups do not overlap: `a` does not return `aa` or `ą` entries.
+- `word` is a prefix, and the site's alphabet bar defines 39 active prefix groups (for example `a`, `aa`, `ą`, `ąą`, `k`, `k’`, ...). Note that groups do not overlap: `a` does not return `aa` or `ą` entries.
 - `page` is a row offset in steps of 25.
-- The response is an HTML fragment with up to 25 entries and a pagination
-  `<nav>` whose links carry `data-ci-pagination-page` values.
+- The response is an HTML fragment with up to 25 entries and a pagination `<nav>` whose links carry `data-ci-pagination-page` values.
 
 ## Pipeline
 
@@ -99,7 +96,7 @@ The complete record: one JSON object per line, one line per dictionary entry.
 | `notes` | Notes text, if any |
 | `kind` | `word`, or `affix/clitic` for entries marked with `-` or `=` |
 | `audio_male`, `audio_female` | Links to audio files (not downloaded) |
-| `examples` | List of `{hocak, english, audio}` objects |
+| `examples` | List of `{hoocak, english, audio}` objects |
 
 ### `vocab.tsv` and `examples.tsv`
 
@@ -108,12 +105,22 @@ The same data flattened into the two shapes Anki imports. They are separate beca
 | File | One row is | Columns |
 |---|---|---|
 | `vocab.tsv` | a dictionary entry | `entry_id`, `lemma`, `pos`, `definition`, `domains`, `variants`, `notes`, `kind` |
-| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hocak`, `english`, `lemma`, `definition` |
+| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hoocak`, `english`, `lemma`, `definition` |
 
 `example_id` is the entry ID plus a counter (for example `686748-1`), and `entry_id` links each sentence to its parent entry. The `lemma` and
 `definition` columns on `examples.tsv` repeat the parent entry's values so the back of a sentence card can show the dictionary form and its meaning.
 
 Both files are UTF-8, tab-separated, and begin with `#` header lines that newer versions of Anki (2.1.54+) read to set the separator, the unique-ID column, and the column names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
+
+### Sample files
+ 
+The [`samples/`](samples/) folder holds small example versions of all three files so you can see the exact format without running anything.
+**They contain synthetic placeholder data only. No real dictionary content is included.**
+They were produced by running the real parser on made-up HTML, and they show:
+ 
+- a regular entry with two example sentences, a variant, and audio links,
+- an affix entry (the `-` marker, with `kind` set to `affix/clitic`),
+- an entry with two numbered senses and no example sentences.
 
 ## Importing into Anki
 

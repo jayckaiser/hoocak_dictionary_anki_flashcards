@@ -1,0 +1,7 @@
+#separator:tab
+#html:false
+#guid column:1
+#columns:entry_id	lemma	pos	definition	domains	variants	notes	kind
+000001	placeholder-word	noun	placeholder definition one; placeholder definition two	Placeholder Domain A	placeholder-variant		word
+000002	-placeholder-affix	affix	placeholder meaning	Placeholder Domain B			affix/clitic
+000003	placeholder-multisense	verb	1. placeholder first sense 2. placeholder second sense; placeholder alternate gloss	Placeholder Domain A; Placeholder Domain C			word
