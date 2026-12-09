@@ -1,0 +1,7 @@
+#separator:tab
+#html:false
+#guid column:1
+#columns:example_id	entry_id	hoocak	english	lemma	definition
+000001-1	000001	Placeholder Hoocąk sentence one.	Placeholder English translation, one.	placeholder-word	placeholder definition one; placeholder definition two
+000001-2	000001	Placeholder Hoocąk sentence two.	Placeholder English translation, two.	placeholder-word	placeholder definition one; placeholder definition two
+000002-1	000002	Placeholder Hoocąk sentence three.	Placeholder English translation three.	-placeholder-affix	placeholder meaning
