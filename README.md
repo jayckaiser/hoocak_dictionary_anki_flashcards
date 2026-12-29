@@ -43,6 +43,7 @@ The work happens in three stages. Only the first two touch the network.
 |---|---|---|
 | `survey.py` | Yes | Requests page 1 of each of the 39 prefix groups and reports how many pages each has. Reports the exact request count for the full job. |
 | `fetch.py` | Yes | Requests the remaining pages, in capped batches. |
+| `audio.py` | Yes | Requests the audio samples for vocab and examples, in capped batches. |
 | `parse.py` | **No** | Reads the cached HTML and writes the output files. Safe to re-run freely. |
 
 ### Setup
@@ -63,6 +64,10 @@ python code/survey.py                 # 1 request per prefix group; asks before 
 python code/fetch.py --dry-run        # show what remains; calls nothing
 python code/fetch.py                  # test run: at most 3 requests by default
 python code/fetch.py --max 100        # up to 100 requests this run
+
+python code/audio.py --dry-run        # show what remains; calls nothing
+python code/audio.py                  # test run: at most 3 requests by default
+python code/audio.py --max 100        # up to 100 requests this run
 
 python code/parse.py                  # offline: build the output files
 ```
@@ -104,8 +109,8 @@ The same data flattened into the two shapes Anki imports. They are separate beca
 
 | File | One row is | Columns |
 |---|---|---|
-| `vocab.tsv` | a dictionary entry | `entry_id`, `lemma`, `pos`, `definition`, `domains`, `variants`, `notes`, `kind` |
-| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hoocak`, `english`, `lemma`, `definition` |
+| `vocab.tsv` | a dictionary entry | `entry_id`, `lemma`, `pos`, `definition`, `domains`, `variants`, `notes`, `kind`, `audio_male`, `audio_female` |
+| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hoocak`, `english`, `lemma`, `definition`, `audio` |
 
 `example_id` is the entry ID plus a counter (for example `686748-1`), and `entry_id` links each sentence to its parent entry. The `lemma` and
 `definition` columns on `examples.tsv` repeat the parent entry's values so the back of a sentence card can show the dictionary form and its meaning.
@@ -140,8 +145,9 @@ The first column acts as each note's unique ID, so re-importing a corrected file
 ## Status and plans
 
 - [x] Survey, fetch, and parse scripts
-- [ ] Complete collection (paused pending conversation with the Language Division)
-- [ ] Anki note types and card templates
+- [x] Complete collection (paused pending conversation with the Language Division)
+- [x] Audio collection and addition to card templates
+- [x] Anki note types and card templates
 - [ ] Optional learner-level tagging, so that core vocabulary and sentences can be studied first
 
 ## Feedback and corrections

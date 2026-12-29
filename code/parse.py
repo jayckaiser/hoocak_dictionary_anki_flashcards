@@ -260,7 +260,7 @@ def main() -> None:
             e["entry_id"], e["lemma"], e["pos"], e["definition"],
             "; ".join(e["domains"]), ", ".join(e["variants"]),
             e["notes"], e["kind"], " ".join(e["tags"]),
-            e["audio_male"] or "", e["audio_female"] or ""
+            sound_tag(e["audio_male"]), sound_tag(e["audio_female"])
         ])
 
         # And the example sentences...
@@ -270,7 +270,7 @@ def main() -> None:
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
                 e["lemma"], e["definition"], " ".join(e["tags"]),
-                ex["audio"] or ""
+                sound_tag(ex["audio"])
         ])
 
     # Write all files to disk.
