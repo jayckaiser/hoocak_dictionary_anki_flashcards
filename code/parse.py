@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Parse: turns the cached HTML in ./raw/ into Anki-ready files. Works entirely
+Parse: turns the cached HTML in ./raw/html into Anki-ready files. Works entirely
 offline; it never contacts the website, so it can be re-run as often as
 necessary to fix or refine the parsing.
 
@@ -25,18 +25,25 @@ from urllib.parse import unquote
 
 from bs4 import BeautifulSoup, Comment, NavigableString
 
-from survey import PREFIXES
+from audio import sound_tag
+from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
-RAW = Path("raw")
-OUT = Path("out")
+
 ANKI_HEADERS = True  # '#...' lines read by Anki 2.1.54+; set False for older Anki
 
 FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
-VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind", "tags"]
-EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition", "tags"]
+VOCAB_COLS = [
+    "entry_id", "lemma", "pos", "definition",
+    "domains", "variants", "notes", "kind", "tags",
+    "audio_male", "audio_female"
+]
+EX_COLS = [
+    "example_id", "entry_id", "hoocak", "english", "lemma", "definition",
+    "tags", "audio"
+]
 
 
 def clean(s: str) -> str:
@@ -218,9 +225,9 @@ def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
 
 def main() -> None:
     # Sort cached files into Hoocak alphabetical order.
-    files = sorted((p for p in RAW.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
+    files = sorted((p for p in CACHE_DIR.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
     if not files:
-        sys.exit("No cached pages found in ./raw/")
+        sys.exit(f"No cached pages found in {CACHE_DIR}.")
 
     # Validate each raw output for duplicates and empty text.
     warnings, entries, seen = [], [], set()
@@ -244,7 +251,7 @@ def main() -> None:
             warnings.append(f"{path.name}: found {expected} lemma spans but parsed {got} entries")
 
     # Format the outputs as JSONL payloads and TSV flashcards
-    OUT.mkdir(exist_ok=True)
+    OUT_DIR.mkdir(exist_ok=True)
 
     vocab_rows, ex_rows = [], []
     for e in entries:
@@ -252,7 +259,8 @@ def main() -> None:
         vocab_rows.append([
             e["entry_id"], e["lemma"], e["pos"], e["definition"],
             "; ".join(e["domains"]), ", ".join(e["variants"]),
-            e["notes"], e["kind"], " ".join(e["tags"])
+            e["notes"], e["kind"], " ".join(e["tags"]),
+            e["audio_male"] or "", e["audio_female"] or ""
         ])
 
         # And the example sentences...
@@ -261,13 +269,14 @@ def main() -> None:
             ex_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
-                e["lemma"], e["definition"], " ".join(e["tags"])
+                e["lemma"], e["definition"], " ".join(e["tags"]),
+                ex["audio"] or ""
         ])
 
     # Write all files to disk.
-    write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
-    write_tsv(OUT / "examples.tsv", EX_COLS, ex_rows, "example_id")
-    with (OUT / "corpus.jsonl").open("w", encoding="utf-8") as f:
+    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
+    write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows, "example_id")
+    with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
@@ -283,7 +292,7 @@ def main() -> None:
         Warnings:            {len(warnings)}
         {warnings_str}
 
-        Wrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl
+        Wrote {OUT_DIR}/vocab.tsv, {OUT_DIR}/examples.tsv, {OUT_DIR}/corpus.jsonl
     """)
     sys.stdout.write(summary)
     sys.stdout.flush()
