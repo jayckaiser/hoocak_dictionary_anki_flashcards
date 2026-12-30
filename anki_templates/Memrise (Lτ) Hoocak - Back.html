@@ -510,47 +510,8 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
   }
 
   function diacriticDiffHtml(correct, typed) {
-    const correctUnits = comparableGraphemes(correct).units;
     const typedParts = comparableGraphemes(typed);
-    const highlights = new Set();
-    const typedUnits = typedParts.units;
-    const stripSpecialDiacritics = value => value.replace(/[\u0328\u030C]/g, "");
-    const hasSpecialDifference = (a, b) =>
-      [..."\u0328\u030C"].some(mark => a.value.includes(mark) !== b.value.includes(mark));
-    const countVowelRun = (units, start) => {
-      let end = start + 1;
-      while (end < units.length && sameBaseVowel(units[start], units[end])) end++;
-      return end - start;
-    };
-
-    let correctIndex = 0;
-    let typedIndex = 0;
-    while (correctIndex < correctUnits.length && typedIndex < typedUnits.length) {
-      const expected = correctUnits[correctIndex];
-      const answer = typedUnits[typedIndex];
-      if (sameBaseVowel(expected, answer)) {
-        const correctRun = countVowelRun(correctUnits, correctIndex);
-        const typedRun = countVowelRun(typedUnits, typedIndex);
-        const pairedRun = Math.min(correctRun, typedRun);
-        for (let offset = 0; offset < pairedRun; offset++) {
-          if (hasSpecialDifference(correctUnits[correctIndex + offset], typedUnits[typedIndex + offset])) {
-            highlights.add(typedUnits[typedIndex + offset].index);
-          }
-        }
-        if (correctRun !== typedRun) {
-          highlights.add(typedUnits[typedIndex + (typedRun > correctRun ? correctRun : 0)].index);
-        }
-        correctIndex += correctRun;
-        typedIndex += typedRun;
-      } else {
-        if (stripSpecialDiacritics(answer.value) === stripSpecialDiacritics(expected.value) &&
-            hasSpecialDifference(expected, answer)) {
-          highlights.add(answer.index);
-        }
-        correctIndex++;
-        typedIndex++;
-      }
-    }
+    const highlights = diffWithDiacritics(correct, typed).typedDifferenceIndexes;
 
     return typedParts.graphemes.map((grapheme, index) => {
       const escaped = htmlEscape(grapheme.normalize("NFC"));
@@ -567,11 +528,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     const isEquivalent = (a, b) =>
       a.value === b.value ||
       (a.value !== b.value && withoutSpecialDiacritics(a.value) === withoutSpecialDiacritics(b.value));
-    const countVowelRun = (units, start) => {
-      let end = start + 1;
-      while (end < units.length && sameBaseVowel(units[start], units[end])) end++;
-      return end - start;
-    };
     const lengthDifferenceAtCorrect = (index, typedIndex) => {
       const unit = correctUnits[index];
       const repeated = sameBaseVowel(correctUnits[index - 1], unit) ||
@@ -611,6 +567,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
       }
     };
     let hasDiacriticDifference = false;
+    const typedDifferenceIndexes = new Set();
     let typedGraphemeIndex = 0;
     const addTypedSegment = (className, unit) => {
       if (typedGraphemeIndex < unit.index) {
@@ -633,21 +590,30 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         } else {
           addTypedSegment("diacritic-diff", answer);
           hasDiacriticDifference = true;
+          typedDifferenceIndexes.add(answer.index);
         }
         i++;
         j++;
       } else if (i < correctUnits.length &&
                  (j === typedUnits.length || common[i + 1][j] >= common[i][j + 1])) {
         const unit = correctUnits[i];
-        addSegment(lengthDifferenceAtCorrect(i, j) ? "diacritic-diff" : "typeMissed",
+        const isLengthDifference = lengthDifferenceAtCorrect(i, j);
+        addSegment(isLengthDifference ? "diacritic-diff" : "typeMissed",
           correctParts.graphemes[unit.index]);
-        if (lengthDifferenceAtCorrect(i, j)) hasDiacriticDifference = true;
+        if (isLengthDifference) {
+          hasDiacriticDifference = true;
+          const typedMatchIndex = sameBaseVowel(typedUnits[j - 1], unit) ? j - 1 : j;
+          if (typedUnits[typedMatchIndex]) typedDifferenceIndexes.add(typedUnits[typedMatchIndex].index);
+        }
         i++;
       } else {
         const unit = typedUnits[j];
         const isLengthDifference = lengthDifferenceAtTyped(j, i);
         addTypedSegment(isLengthDifference ? "diacritic-diff" : "typeBad", unit);
-        if (isLengthDifference) hasDiacriticDifference = true;
+        if (isLengthDifference) {
+          hasDiacriticDifference = true;
+          typedDifferenceIndexes.add(unit.index);
+        }
         j++;
       }
     }
@@ -660,7 +626,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         ? `<span class="${segment.className}">${htmlEscape(segment.text.normalize("NFC"))}</span>`
         : htmlEscape(segment.text.normalize("NFC"))
     ).join("");
-    return { html, hasDiacriticDifference };
+    return { html, hasDiacriticDifference, typedDifferenceIndexes };
   }
 
   function highlightDiacriticAnswer(correct) {
@@ -703,7 +669,10 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     }
     if (!sameSpelling && !(IGNORE_SPECIAL_DIACRITICS &&
         matches(true, IGNORE_VOWEL_LENGTH))) {
-      if (markedDiff.hasDiacriticDifference) spellDiff.innerHTML = markedDiff.html;
+      if (markedDiff.hasDiacriticDifference) {
+        spellDiff.innerHTML = markedDiff.html;
+        highlightDiacriticAnswer(corrAns);
+      }
       return;
     }
 
