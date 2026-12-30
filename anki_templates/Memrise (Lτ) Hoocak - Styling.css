@@ -1796,8 +1796,9 @@ mjx-merror {
   width: auto;
   min-width: 0;
   height: auto;
-  justify-self: center;
-  margin: 0.5rem auto;
+  justify-self: start;
+  align-self: end;
+  margin: 0 0.5rem 0.5rem;
   padding: 0.5rem 1rem;
   font-size: 0.9rem;
 }
