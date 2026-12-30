@@ -38,13 +38,15 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 VOCAB_COLS = [
-    "entry_id", "lemma", "pos", "definition",
-    "domains", "variants", "notes", "kind", "tags",
-    "audio_male", "audio_female"
+    "entry_id", "hoocak", "english",
+    "pos", "domains", "variants",
+    "notes", "kind", "tags",
+    "audio"
 ]
 EX_COLS = [
-    "example_id", "entry_id", "hoocak", "english", "lemma", "definition",
-    "tags", "audio"
+    "entry_id", "parent_id", "hoocak", "english",
+    "notes", "tags",
+    "audio"
 ]
 
 
@@ -221,13 +223,25 @@ def sort_key(path: Path):
     return (idx, prefix, offset)
 
 
-def write_tsv(path: Path, cols: list, rows: list, guid_note: str, is_html: bool = False) -> None:
+def write_tsv(path: Path, cols: list, rows: list, is_html: bool = False) -> None:
     """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
-            f.write(f"#separator:tab\n#html:{'true' if is_html else 'false'}\n#guid column:1\n")
-            f.write("#columns:" + "\t".join(cols) + "\n")
-            f.write(f"#tags column:{cols.index('tags') + 1}\n")
+            header_str = "\t".join(cols)
+            
+            f.write(textwrap.dedent(f"""\
+            #separator:tab
+            #html:{'true' if is_html else 'false'}
+            #guid column: {cols.index('entry_id') + 1}
+            #columns:{header_str}
+            #front column: {cols.index('hoocak') + 1}
+            #back column: {cols.index('english') + 1}
+            #audio column:{cols.index('audio') + 1}
+            #notes column:{cols.index('notes') + 1}
+            #tags column:{cols.index('tags') + 1}
+
+            """))
+        
         w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
         for r in rows:
             w.writerow(r)
@@ -268,11 +282,11 @@ def main() -> None:
         # Write the vocab flashcards...
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
         vocab_rows.append([
-            e["entry_id"], e["lemma"], esc(e["pos"]), esc(e["definition"]),
-            esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
+            e["entry_id"], e["lemma"], esc(e["definition"]),
+            esc(e["pos"]), esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
             e["notes_html"], e["kind"], " ".join(e["tags"]),
-            sound_tag(e["audio_male"]), sound_tag(e["audio_female"]),
-        ])
+            sound_tag(e["audio_male"]) or sound_tag(e["audio_female"]),
+        ])  # TODO: Merge male and female audio samples when possible.
 
         # And the example sentences...
         # (Note that if more sentences are added later, these indexes will break!)
@@ -280,13 +294,13 @@ def main() -> None:
             ex_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
-                e["lemma"], e["definition"], " ".join(e["tags"]),
+                f"{e['lemma']}: {e['definition']}", " ".join(e["tags"]),
                 sound_tag(ex["audio"]),
         ])
 
     # Write all files to disk.
-    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id", is_html=True)
-    write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows, "example_id")
+    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, is_html=True)
+    write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows)
     with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
