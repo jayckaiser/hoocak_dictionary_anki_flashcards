@@ -15,6 +15,7 @@ TSV columns (no header row; Anki reads the #columns line instead):
     examples: example_id, entry_id, hoocak, english, lemma, definition
 """
 import csv
+import html
 import json
 import re
 import sys
@@ -26,6 +27,7 @@ from urllib.parse import unquote
 from bs4 import BeautifulSoup, Comment, NavigableString
 
 from audio import sound_tag
+from notes import extract_notes
 from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
 
@@ -143,10 +145,12 @@ def parse_card(chunk: str, warnings: list, where: str):
     #   than one, such as "Physical Spatial" and "Psychic Cognition").
     # variants: for each "Variant:" block, take only the word forms (the
     #   span.wordclickL elements), so the "Variant:" label text is left out.
-    # notes: the free-text notes span, which is empty for most entries.
+    # notes: extracted text from different elements in the HTML (see `notes.py`).
     domains = [text_of(x) for x in soup.select("span.SemanticDomain__SemDomLabel")]
     variants = [text_of(w) for v in soup.select("span.VariantForm") for w in v.select("span.wordclickL")]
-    notes = text_of(soup.select_one("span.Notes"))
+    
+    extra = extract_notes(soup)
+    notes = extra["text"]
 
     # --- Example sentences -----------------------------------------------
     # Each example's Hoocąk sentence sits in a span.Example. Its English
@@ -195,6 +199,8 @@ def parse_card(chunk: str, warnings: list, where: str):
         "domains": domains,
         "variants": variants,
         "notes": notes,
+        "forms": extra["forms"],
+        "notes_html": extra["html"],
         "kind": kind,
         "tags": tags,
         "audio_male": audio_src(soup.select_one("span.Entry__AudioMale")),
@@ -211,11 +217,11 @@ def sort_key(path: Path):
     return (idx, prefix, offset)
 
 
-def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
+def write_tsv(path: Path, cols: list, rows: list, guid_note: str, is_html: bool = False) -> None:
     """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
-            f.write("#separator:tab\n#html:false\n#guid column:1\n")
+            f.write(f"#separator:tab\n#html:{'true' if is_html else 'false'}\n#guid column:1\n")
             f.write("#columns:" + "\t".join(cols) + "\n")
             f.write(f"#tags column:{cols.index('tags') + 1}\n")
         w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
@@ -256,11 +262,12 @@ def main() -> None:
     vocab_rows, ex_rows = [], []
     for e in entries:
         # Write the vocab flashcards...
+        esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
         vocab_rows.append([
-            e["entry_id"], e["lemma"], e["pos"], e["definition"],
-            "; ".join(e["domains"]), ", ".join(e["variants"]),
-            e["notes"], e["kind"], " ".join(e["tags"]),
-            sound_tag(e["audio_male"]), sound_tag(e["audio_female"])
+            e["entry_id"], esc(e["lemma"]), esc(e["pos"]), esc(e["definition"]),
+            esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
+            e["notes_html"], e["kind"], " ".join(e["tags"]),
+            sound_tag(e["audio_male"]), sound_tag(e["audio_female"]),
         ])
 
         # And the example sentences...
@@ -270,11 +277,11 @@ def main() -> None:
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
                 e["lemma"], e["definition"], " ".join(e["tags"]),
-                sound_tag(ex["audio"])
+                sound_tag(ex["audio"]),
         ])
 
     # Write all files to disk.
-    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
+    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id", is_html=True)
     write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows, "example_id")
     with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
