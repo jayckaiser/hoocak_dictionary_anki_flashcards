@@ -79,12 +79,8 @@ def load_missing() -> set:
 
 
 def local_name(url: str) -> str:
-    path = Path(unquote(urlparse(url).path))
-    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", path.stem).strip("._-")[:60] or "audio"
-    ext = re.sub(r"[^a-z0-9.]", "", path.suffix.lower())
-    if not re.fullmatch(r"\.[a-z0-9]{2,5}", ext):
-        ext = ".mp3"
-    return f"hoocak_{stem}_{hashlib.sha1(url.encode('utf-8')).hexdigest()[:8]}{ext}"
+    path = Path(urlparse(url).path)
+    return path.parts[-1]
 
 
 def sound_tag(url) -> str:
