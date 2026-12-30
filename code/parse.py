@@ -223,7 +223,7 @@ def sort_key(path: Path):
     return (idx, prefix, offset)
 
 
-def write_tsv(path: Path, cols: list, rows: list, is_html: bool = False) -> None:
+def write_tsv(path: Path, cols: list, rows: list) -> None:
     """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
@@ -231,15 +231,10 @@ def write_tsv(path: Path, cols: list, rows: list, is_html: bool = False) -> None
             
             f.write(textwrap.dedent(f"""\
             #separator:tab
-            #html:{'true' if is_html else 'false'}
+            #html:true
             #guid column: {cols.index('entry_id') + 1}
             #columns:{header_str}
-            #front column: {cols.index('hoocak') + 1}
-            #back column: {cols.index('english') + 1}
-            #audio column:{cols.index('audio') + 1}
-            #notes column:{cols.index('notes') + 1}
             #tags column:{cols.index('tags') + 1}
-
             """))
         
         w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
@@ -285,8 +280,8 @@ def main() -> None:
             e["entry_id"], e["lemma"], esc(e["definition"]),
             esc(e["pos"]), esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
             e["notes_html"], e["kind"], " ".join(e["tags"]),
-            sound_tag(e["audio_male"]) or sound_tag(e["audio_female"]),
-        ])  # TODO: Merge male and female audio samples when possible.
+            sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
+        ])
 
         # And the example sentences...
         # (Note that if more sentences are added later, these indexes will break!)
@@ -299,7 +294,7 @@ def main() -> None:
         ])
 
     # Write all files to disk.
-    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows, is_html=True)
+    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows)
     write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows)
     with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
