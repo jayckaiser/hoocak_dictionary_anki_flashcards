@@ -11,8 +11,8 @@ Outputs (in ./out/):
     corpus.jsonl   lemma payloads, including example sentences and audio URLs
 
 TSV columns (no header row; Anki reads the #columns line instead):
-    vocab:    entry_id, lemma, pos, definition, domains, variants, notes, kind
-    examples: example_id, entry_id, hoocak, english, lemma, definition
+    vocab:    entry_id, Learnable, Definition, pos, domains, kind, variants, Extra, tags, Audio
+    examples: entry_id, parent_id, Learnable, Definition, Extra, tags, Audio
 """
 import csv
 import html
@@ -38,15 +38,15 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 VOCAB_COLS = [
-    "entry_id", "hoocak", "english",
-    "pos", "domains", "variants",
-    "notes", "kind", "tags",
-    "audio"
+    "entry_id", "Learnable", "Definition",
+    "pos", "domains", "kind", "variants",
+    "Extra", "tags",
+    "Audio"
 ]
 EX_COLS = [
-    "entry_id", "parent_id", "hoocak", "english",
-    "notes", "tags",
-    "audio"
+    "entry_id", "parent_id", "Learnable", "Definition",
+    "Extra", "tags",
+    "Audio"
 ]
 
 
@@ -278,8 +278,9 @@ def main() -> None:
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
         vocab_rows.append([
             e["entry_id"], e["lemma"], esc(e["definition"]),
-            esc(e["pos"]), esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
-            e["notes_html"], e["kind"], " ".join(e["tags"]),
+            esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
+            esc(", ".join(e["variants"])),
+            e["notes_html"], " ".join(e["tags"]),
             sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
         ])
 
