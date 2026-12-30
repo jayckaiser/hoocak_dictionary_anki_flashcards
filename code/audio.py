@@ -25,8 +25,8 @@ Rules built in:
   - One request at a time, with a 10 second pause between requests.
   - No retries. Several failures in a row, or any sign of rate limiting (429/5xx),
     stop the script.
-  - A file that does not exist (404) is noted in audio/missing.tsv and skipped, and is
-    never requested again (use --retry-missing to try them again).
+  - A file that does not exist (i.e., 403, 404) is noted in audio/_missing.tsv and skipped,
+    and is never requested again (use --retry-missing to try them again).
   - Each file is saved under a temporary name and renamed only when complete, so an
     interrupted run never leaves a broken file behind.
 """
@@ -49,7 +49,7 @@ from survey import CONTACT, DELAY_SEC, OUT_DIR, RAW_DIR
 AUDIO_DIR = RAW_DIR / "audio"  # reuses previously-retrieved payloads
 
 CORPUS = OUT_DIR / "corpus.jsonl"
-MISSING = AUDIO_DIR / "missing.tsv"
+MISSING = AUDIO_DIR / "_missing.tsv"
 
 
 def collect(entries: list, types: set, voices: set):
@@ -141,11 +141,11 @@ def main() -> None:
             raise Exception(f"Network error for {urls[url]}: {exc}")
 
         status, ctype = resp.status_code, resp.headers.get("content-type", "")
-        if status == 404:
+        if status in (403, 404):
             # S3 can answer 403 for a file that does not exist, so a lone 403 is noted
             # as missing; several in a row are treated as a block.
             new_missing.append([url, str(status)])
-            print(f"[{n}/{len(batch)}] {status}  skipped (noted in missing.tsv): {urls[url]}")
+            print(f"[{idx}/{len(batch)}] {status}  skipped (noted in _missing.tsv): {urls[url]}")
             resp.close()
             continue
         if status != 200 or "html" in ctype or "xml" in ctype:
