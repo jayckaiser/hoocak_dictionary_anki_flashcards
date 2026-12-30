@@ -342,7 +342,7 @@ activeTimeout = setTimeout((pid0)=>{
 //	console.log(pid, "|", pid0);
 	if (pid !== pid0) return;
 	MemFlip();
-}, Math.round((window.flipDelay || 1.5) * 1000), pid);
+}, Math.round((window.flipDelay || 0.0) * 1000), pid);
 delete window.flipDelay;
 
 //Submit
