@@ -1793,12 +1793,19 @@ mjx-merror {
   text-decoration: none;
 }
 .answer-mode-toggle {
-  width: auto;
-  min-width: 0;
-  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
   justify-self: start;
   align-self: end;
   margin: 0 0.5rem 0.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
+  padding: 0;
+}
+.answer-mode-toggle svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }

@@ -24,8 +24,8 @@
 		<div id="HintButton" class="membtn"><svg><path></path></svg>Hint</div>
 	</div>
 
-	<button id="answerModeToggle" class="membtn answer-mode-toggle" type="button" aria-pressed="false">
-		Use word selection
+	<button id="answerModeToggle" class="membtn answer-mode-toggle" type="button" aria-pressed="false" aria-label="Use word selection" title="Use word selection">
+		<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 16V8"/><path d="M15 16V8"/><path d="M9 12h6"/><rect width="18" height="18" x="3" y="3" rx="2"/></svg>
 	</button>
 
 </div>
@@ -683,6 +683,8 @@ if (isFrontSide) {
 		const typingKeyboard = [...screenKeyboard.children];
 		const typingKeys = keys.slice();
 		const typingKeysString = keysString;
+		const wordSelectionIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 16V8"/><path d="M15 16V8"/><path d="M9 12h6"/><rect width="18" height="18" x="3" y="3" rx="2"/></svg>';
+		const keyboardEntryIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 16V8"/><path d="M15 16V8"/><path d="M9 12h6"/><circle cx="12" cy="12" r="10"/></svg>';
 
 		modeToggle.onclick = () => {
 			typeAns.value = "";
@@ -692,7 +694,10 @@ if (isFrontSide) {
 			Qmode = Qmode === "typing" ? "tapping" : "typing";
 			cardContF.setAttribute("mode", Qmode);
 			sessionStorage.setItem("hoocak-answer-mode", Qmode);
-			modeToggle.textContent = Qmode === "typing" ? "Use word selection" : "Use keyboard entry";
+			const toggleLabel = Qmode === "typing" ? "Use word selection" : "Use keyboard entry";
+			modeToggle.innerHTML = Qmode === "typing" ? wordSelectionIcon : keyboardEntryIcon;
+			modeToggle.setAttribute("aria-label", toggleLabel);
+			modeToggle.title = toggleLabel;
 			modeToggle.setAttribute("aria-pressed", String(Qmode === "tapping"));
 			screenKeyboard.innerHTML = "";
 
