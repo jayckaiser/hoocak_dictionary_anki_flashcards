@@ -534,7 +534,7 @@ html:is(.win, .mac, .linux):has(body.nightMode, body.night_mode):has(body:not(.c
 
 :root {
     font-size: 16px;
-    --fonts: "Open Sans", "Meiryo", sans-serif;
+    --fonts: "Noto Sans", "Meiryo", sans-serif;
 
     --col-text: var(--fg);
     --col-focus: var(--ank-focus);
