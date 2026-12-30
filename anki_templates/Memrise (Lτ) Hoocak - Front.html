@@ -710,7 +710,10 @@ if (isFrontSide) {
 				keys.forEach(key => {
 					const button = document.createElement("div");
 					button.classList.add("membtn");
-					button.innerText = key;
+					const punctuationOnly = /^\p{P}+$/u.test(key);
+					button.innerText = punctuationOnly
+						? key
+						: key.replace(/^\p{P}+|\p{P}+$/gu, "").toLowerCase();
 					screenKeyboard.appendChild(button);
 				});
 				keyboardButtons = screenKeyboard.querySelectorAll(".membtn");
