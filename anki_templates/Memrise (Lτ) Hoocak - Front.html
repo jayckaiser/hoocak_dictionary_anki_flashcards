@@ -1,5 +1,5 @@
 {{#Learnable}}{{#Definition}}
-<setting id="static_keys">ąįųšžǧ’</setting>
+<setting id="static_keys">ąįųšžǧ’;/</setting>
 <setting id="random_keys"></setting>
 <data id="correctAnswer">{{Learnable}}</data>
 <data id="choices">{{Choices}}</data>
@@ -574,11 +574,34 @@ function lengthOfCommonPart(str1, str2) {
 	return i;
 }
 
+function applyHoChunkSequences(value, cursorPos) {
+	const nasalVowels = { a: "ą", i: "į", u: "ų" };
+	const hacekConsonants = { s: "š", z: "ž", g: "ǧ" };
+	let removedCharactersBeforeCursor = 0;
+	const transformedValue = value.replace(/([aiu]);\/|([szg]);;/gi, (sequence, vowel, consonant, offset) => {
+		const character = vowel || consonant;
+		const replacements = vowel ? nasalVowels : hacekConsonants;
+		const transformed = replacements[character.toLowerCase()];
+		const replacement = character === character.toUpperCase() ? transformed.toUpperCase() : transformed;
+		if (offset + sequence.length <= cursorPos) {
+			removedCharactersBeforeCursor += sequence.length - replacement.length;
+		}
+		return replacement;
+	});
+
+	return {
+		value: transformedValue,
+		cursorPos: cursorPos - removedCharactersBeforeCursor
+	};
+}
+
 function updInput(inputValue, cursorPos = null) {
 	if (!typeAns) return;
 
-	typeAns.value = inputValue;
-	typeAns.setSelectionRange(cursorPos || inputValue.length, cursorPos || inputValue.length);
+	const requestedCursor = cursorPos === null ? inputValue.length : cursorPos;
+	const transformed = applyHoChunkSequences(inputValue, requestedCursor);
+	typeAns.value = transformed.value;
+	typeAns.setSelectionRange(transformed.cursorPos, transformed.cursorPos);
 
 	storeAnswer();
 
@@ -677,7 +700,16 @@ if (isFrontSide) {
 	});
 
 	if (typeAns) {
-		typeAns.addEventListener('input', (event) => {storeAnswer();});
+		typeAns.addEventListener('input', (event) => {
+			if (!event.isComposing) {
+				const transformed = applyHoChunkSequences(typeAns.value, typeAns.selectionStart);
+				if (transformed.value !== typeAns.value) {
+					typeAns.value = transformed.value;
+					typeAns.setSelectionRange(transformed.cursorPos, transformed.cursorPos);
+				}
+			}
+			storeAnswer();
+		});
 		if (platform === 'ankiweb') {
 			setTimeout(()=>{
 				if (Qmode !== "typing") return;

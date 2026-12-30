@@ -451,8 +451,8 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     s = s.normalize("NFC").toLowerCase()
       .replace(/['`\u02BC\u2018]/g, "\u2019")                  // every apostrophe style becomes ’
       .replace(/[^\p{L}\p{M}\p{N}\s\u2019]/gu, "");            // other punctuation
-    if (ignoreVowelLength) s = s.replace(/([aeiou])\1+/gu, "$1");
     if (ignoreSpaces) s = s.replace(/\s+/g, "");
+    if (ignoreVowelLength) s = s.replace(/([aeiou])\1+/gu, "$1");
     return s.replace(/\s+/g, " ").trim();
   }
 
@@ -465,7 +465,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
 
   const bare = text => text.normalize("NFC").replace(/^[-=]+/, "").trim();
   const withoutToleratedDifferences = value =>
-    value.replace(/[\u0328\u030C]/g, "").replace(/([aeiou])\1+/gu, "$1").replace(/\s+/g, "");
+    value.replace(/[\u0328\u030C]/g, "").replace(/\s+/g, "").replace(/([aeiou])\1+/gu, "$1");
 
   function sameBaseVowel(a, b) {
     if (!a || !b) return false;
