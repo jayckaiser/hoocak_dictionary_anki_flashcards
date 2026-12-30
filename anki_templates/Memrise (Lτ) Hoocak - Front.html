@@ -78,8 +78,11 @@ if (isFrontSide) {
 cardContF = document.querySelector(".card-content.front");
 defaultQmode = cardContF.getAttribute("mode") || (cardContF.classList.contains("mch") ? "mchoice" : "typing");
 if (isFrontSide) {
+	preferredQmode = defaultQmode === "typing" && sessionStorage.getItem("hoocak-answer-mode") === "tapping"
+		? "tapping"
+		: defaultQmode;
 	Qmode = defaultQmode;
-	sessionStorage.setItem("hoocak-answer-mode", Qmode);
+	sessionStorage.setItem("hoocak-answer-mode", preferredQmode);
 } else {
 	Qmode = sessionStorage.getItem("hoocak-answer-mode") || defaultQmode;
 }
@@ -677,6 +680,7 @@ if (isFrontSide) {
 		typeAns.addEventListener('input', (event) => {storeAnswer();});
 		if (platform === 'ankiweb') {
 			setTimeout(()=>{
+				if (Qmode !== "typing") return;
 				document.activeElement.blur();
 				typeAns.focus();
 			}, 25);
@@ -730,6 +734,7 @@ if (isFrontSide) {
 				keyboardButtons = screenKeyboard.querySelectorAll(".membtn");
 			}
 		};
+		if (preferredQmode === "tapping") modeToggle.click();
 	}
 }
 </script>
