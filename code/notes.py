@@ -141,29 +141,33 @@ def free_note_text(soup) -> str:
 
 def extract_notes(soup) -> dict:
     forms = inflected_forms(soup)
-    items = [(f["label"], f["value"]) for f in forms]
+    items = {f["label"]: f["value"] for f in forms}
 
     el = soup.select_one("span.Entry__ConjugationClass")
     if el is not None and (v := re.sub(r"(?i)^\s*class\s*:?\s*", "", clean(el.get_text()))):
-        items.append(("Conjugation class", v))
+        items["Conjugation class"] = v
     variant_classes = [re.sub(r"(?i)^\s*class\s*:?\s*", "", clean(e.get_text()))
                        for e in soup.select("span.VariantForm__ConjugationClass")]
     if variant_classes := [v for v in dict.fromkeys(variant_classes) if v]:
-        items.append(("Variant class", ", ".join(variant_classes)))
+        items["Variant class"] = ", ".join(variant_classes)
     for css, label in (("span.Entry__Morphology", "Morphology"), ("span.Entry__HomonymNumber", "Homonym")):
         el = soup.select_one(css)
         if el is not None and clean(el.get_text()):
-            items.append((label, clean(el.get_text())))
+            items[label] = clean(el.get_text())
 
-    items += note_items(soup)
+    items.update(dict(note_items(soup)))
     if free := free_note_text(soup):
-        items.append(("Note", free))
-    items = list(dict.fromkeys(items))                    # drop exact repeats, keep order
+        items["Note"] = free 
+
+    # Separate Homonym so that it appears in the lemma name as superscript.
+    # Remove Homonym from the notes.
+    homonym = items.pop("Homonym", None)
 
     return {
         "forms": forms,
         "items": items,
-        "text": " | ".join(f"{label}: {value}" for label, value in items),
+        "homonym": homonym,
+        "text": " | ".join(f"{label}: {value}" for label, value in items.items()),
         "html": "<br>".join(f"<b>{html.escape(label, quote=False)}:</b> "
-                            f"{html.escape(value, quote=False)}" for label, value in items),
+                            f"{html.escape(value, quote=False)}" for label, value in items.items()),
     }

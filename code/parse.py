@@ -191,6 +191,10 @@ def parse_card(chunk: str, warnings: list, where: str):
         if domain_tag := make_tag(d):
             tags.append(f"domain::{domain_tag}")
 
+    # Apply homonym superscripts to the lemma for disambiguation
+    if (homonym_superscript := extra["homonym"]):
+        lemma = f"{lemma}<sup>{homonym_superscript}</sup>"
+
     return {
         "entry_id": entry_id,
         "lemma": lemma,
@@ -264,7 +268,7 @@ def main() -> None:
         # Write the vocab flashcards...
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
         vocab_rows.append([
-            e["entry_id"], esc(e["lemma"]), esc(e["pos"]), esc(e["definition"]),
+            e["entry_id"], e["lemma"], esc(e["pos"]), esc(e["definition"]),
             esc("; ".join(e["domains"])), esc(", ".join(e["variants"])),
             e["notes_html"], e["kind"], " ".join(e["tags"]),
             sound_tag(e["audio_male"]), sound_tag(e["audio_female"]),
