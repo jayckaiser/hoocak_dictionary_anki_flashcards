@@ -896,20 +896,20 @@ code#typeans {
 .mem-typing.large code#typeans {
   font-size: 2.25rem !important;
 }
-.correct input#typeans,
-.correct code#typeans {
+.backside.correct input#typeans,
+.backside.correct code#typeans {
 	--col-input-text: var(--col-correct-text);
 	--col-input-border: var(--col-correct-border);
 	--col-input-bg: var(--col-correct-bg);
 }
-.soclose input#typeans,
-.soclose code#typeans {
+.backside.soclose input#typeans,
+.backside.soclose code#typeans {
 	--col-input-text: var(--col-close-text);
 	--col-input-border: var(--col-close-border);
 	--col-input-bg: var(--col-close-bg);
 }
-.wrong input#typeans,
-.wrong code#typeans {
+.backside.wrong input#typeans,
+.backside.wrong code#typeans {
 	--col-input-text: var(--col-wrong-text);
 	--col-input-border: var(--col-wrong-border);
 	--col-input-bg: var(--col-wrong-bg);
@@ -1544,24 +1544,24 @@ body:has(.card-content[mode="tapping"]) #spelldiff:not(:empty)::before {
   }
 }
 
-.frontside.correct .card-content[mode="tapping"] .mem-typing .membtn,
-.frontside #scr-keyboard .membtn.correct {
+.backside.correct .card-content[mode="tapping"] .mem-typing .membtn,
+.backside #scr-keyboard .membtn.correct {
     --col-button-text: var(--col-correct-text);
     --col-button-border: var(--col-correct-border);
     --col-button-bg: var(--col-correct-bg);
     --col-text: var(--col-correct-border);
 }
 
-.frontside.soclose .card-content[mode="tapping"] .mem-typing .membtn {
+.backside.soclose .card-content[mode="tapping"] .mem-typing .membtn {
     --col-button-text: var(--col-close-text);
     --col-button-border: var(--col-close-border);
     --col-button-bg: var(--col-close-bg);
     --col-text: var(--col-close-border);
 }
 
-.frontside.wrong .card-content[mode="tapping"] .mem-typing .membtn,
-.frontside .card-content.mch:not([mode]) #scr-keyboard .membtn.pressed:not(.correct), /*legacy*/
-.frontside .card-content[mode="mchoice"] #scr-keyboard .membtn.pressed:not(.correct) {
+.backside.wrong .card-content[mode="tapping"] .mem-typing .membtn,
+.backside .card-content.mch:not([mode]) #scr-keyboard .membtn.pressed:not(.correct), /*legacy*/
+.backside .card-content[mode="mchoice"] #scr-keyboard .membtn.pressed:not(.correct) {
     --col-button-text: var(--col-wrong-text);
     --col-button-border: var(--col-wrong-border);
     --col-button-bg: var(--col-wrong-bg);
@@ -1773,7 +1773,7 @@ mjx-merror {
 .correct #spelldiff .typeBad {
   background: #f2c40088;
 }
-.correct.diacritic-only input#typeans {
+.backside.correct.diacritic-only input#typeans {
   --col-input-text: var(--col-text);
   --col-input-bg: #f2c40088;
 }
