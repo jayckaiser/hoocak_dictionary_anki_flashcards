@@ -1776,6 +1776,15 @@ mjx-merror {
   --col-input-text: var(--col-text);
   --col-input-bg: #f2c40088;
 }
-#spelldiff .nasality-diff {
-  background: #f2c40088;
+.correct.exact-answer .mem-alert {
+  display: none;
+}
+.correct.nasality-only .mem-alert {
+  color: var(--col-text);
+}
+.correct.nasality-only .mem-alert::after {
+  background: var(--mem-yellow);
+}
+.mem-alert .nasality-diff {
+  background: var(--mem-yellow);
 }

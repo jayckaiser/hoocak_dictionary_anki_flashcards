@@ -482,8 +482,20 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     }).join("");
   }
 
+  function highlightNasalAnswer(correct) {
+    const answerBox = document.querySelector(".mem-alert");
+    const render = () => {
+      if (answerBox.textContent !== userAns) return;
+      observer.disconnect();
+      answerBox.innerHTML = nasalDiffHtml(bare(correct), bare(userAns));
+    };
+    const observer = new MutationObserver(render);
+    observer.observe(answerBox, { childList: true, characterData: true, subtree: true });
+    render();
+  }
+
   function clearVerdict() {
-    wrap.classList.remove("wrong", "soclose", "correct", "nasality-only");
+    wrap.classList.remove("wrong", "soclose", "correct", "nasality-only", "exact-answer");
     document.querySelectorAll(".btn.preselected").forEach(b => b.classList.remove("preselected"));
     spellDiff.innerHTML = "";
   }
@@ -502,17 +514,24 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
 
     const sameSpelling = matches(false);
     const nasalAnswer = sameSpelling ? null : nasalOnlyAnswer();
-    if (wrap.classList.contains("correct") && !nasalAnswer) return;
+    if (wrap.classList.contains("correct") && !nasalAnswer) {
+      if (sameSpelling) wrap.classList.add("exact-answer");
+      return;
+    }
     if (!sameSpelling && !(IGNORE_NASALITY && matches(true))) return;
 
     clearVerdict();
     wrap.classList.add("correct");
+    if (sameSpelling) wrap.classList.add("exact-answer");
     if (nasalAnswer) wrap.classList.add("nasality-only");
     highlightGood();
     if (!sameSpelling) {
-      spellDiff.innerHTML = nasalAnswer
-        ? nasalDiffHtml(bare(nasalAnswer), bare(userAns)) + " (accepted, but check the nasal vowels)"
-        : stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the nasal vowels)";
+      if (nasalAnswer) {
+        highlightNasalAnswer(nasalAnswer);
+      } else {
+        spellDiff.innerHTML =
+          stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the nasal vowels)";
+      }
     }
   }
   adjust();
