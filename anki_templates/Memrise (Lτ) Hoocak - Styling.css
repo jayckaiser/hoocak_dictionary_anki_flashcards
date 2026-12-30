@@ -1777,7 +1777,7 @@ mjx-merror {
   --col-input-text: var(--col-text);
   --col-input-bg: #f2c40088;
 }
-.correct.exact-answer .mem-alert {
+.correct:not(.diacritic-only) .mem-alert {
   display: none;
 }
 .correct.diacritic-only .mem-alert {
