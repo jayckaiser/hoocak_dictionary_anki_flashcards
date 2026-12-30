@@ -457,28 +457,59 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
 
   const bare = text => text.normalize("NFC").replace(/^[-=]+/, "").trim();
 
+  function comparableGraphemes(text) {
+    const graphemes = text.normalize("NFD").match(/\P{M}\p{M}*|\p{M}+/gu) || [];
+    const units = [];
+    let previousWasSpace = true;
+
+    graphemes.forEach((grapheme, index) => {
+      const value = grapheme.toLowerCase()
+        .replace(/['`\u02BC\u2018]/g, "\u2019")
+        .replace(/[^\p{L}\p{M}\p{N}\s\u2019]/gu, "");
+      if (!value) return;
+      if (/^\s+$/u.test(value)) {
+        if (!previousWasSpace) {
+          units.push({ value: " ", index });
+          previousWasSpace = true;
+        }
+        return;
+      }
+      units.push({ value, index });
+      previousWasSpace = false;
+    });
+
+    if (units.length && units[units.length - 1].value === " ") units.pop();
+    return { graphemes, units };
+  }
+
   function nasalOnlyAnswer() {
-    const typed = bare(userAns).normalize("NFD");
+    const typed = comparableGraphemes(userAns).units.map(unit => unit.value).join("");
     const typedWithoutNasality = typed.replace(/\u0328/g, "");
     return [corrAns, ...allAlts]
       .flatMap(answer => [answer, rmEnc(rmEnc(answer))])
       .find(answer => {
-        const expected = bare(answer).normalize("NFD");
+        const expected = comparableGraphemes(answer).units.map(unit => unit.value).join("");
         return expected !== typed &&
           expected.replace(/\u0328/g, "") === typedWithoutNasality;
       });
   }
 
   function nasalDiffHtml(correct, typed) {
-    const correctGraphemes = correct.normalize("NFD").match(/\P{M}\p{M}*|\p{M}+/gu) || [];
-    const typedGraphemes = typed.normalize("NFD").match(/\P{M}\p{M}*|\p{M}+/gu) || [];
-    return typedGraphemes.map((grapheme, index) => {
-      const expected = correctGraphemes[index] || "";
-      const onlyNasalityDiffers =
-        grapheme.replace(/\u0328/g, "") === expected.replace(/\u0328/g, "") &&
-        grapheme.includes("\u0328") !== expected.includes("\u0328");
+    const correctUnits = comparableGraphemes(correct).units;
+    const typedParts = comparableGraphemes(typed);
+    const highlights = new Set();
+
+    typedParts.units.forEach((unit, index) => {
+      const expected = correctUnits[index]?.value || "";
+      if (unit.value.replace(/\u0328/g, "") === expected.replace(/\u0328/g, "") &&
+          unit.value.includes("\u0328") !== expected.includes("\u0328")) {
+        highlights.add(unit.index);
+      }
+    });
+
+    return typedParts.graphemes.map((grapheme, index) => {
       const escaped = htmlEscape(grapheme.normalize("NFC"));
-      return onlyNasalityDiffers ? `<span class="nasality-diff">${escaped}</span>` : escaped;
+      return highlights.has(index) ? `<span class="nasality-diff">${escaped}</span>` : escaped;
     }).join("");
   }
 
@@ -487,7 +518,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     const render = () => {
       if (answerBox.textContent !== userAns) return;
       observer.disconnect();
-      answerBox.innerHTML = nasalDiffHtml(bare(correct), bare(userAns));
+      answerBox.innerHTML = nasalDiffHtml(correct, userAns);
     };
     const observer = new MutationObserver(render);
     observer.observe(answerBox, { childList: true, characterData: true, subtree: true });
