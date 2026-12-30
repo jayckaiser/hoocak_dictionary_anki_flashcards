@@ -10,10 +10,11 @@
 		<div class="mem-instruction">
 			Type the correct answer
 		</div>
-		<button id="answerModeToggle" class="membtn answer-mode-toggle" type="button" aria-pressed="false">
-			Use word selection
-		</button>
 	</div>
+
+	<button id="answerModeToggle" class="membtn answer-mode-toggle" type="button" aria-pressed="false">
+		Use word selection
+	</button>
 
 	<div class="mem-question no-alts memblob">
 		<div>{{Definition}}</div>
@@ -87,6 +88,8 @@ if (isFrontSide) {
 }
 cardContF.setAttribute("mode", Qmode);
 isMathJax = cardContF.classList.contains("eq");
+document.querySelector(".mem-instruction").textContent =
+	Qmode === "tapping" ? "Tap the correct answer" : "Type the correct answer";
 </script>
 
 <script>
@@ -694,6 +697,8 @@ if (isFrontSide) {
 			Qmode = Qmode === "typing" ? "tapping" : "typing";
 			cardContF.setAttribute("mode", Qmode);
 			sessionStorage.setItem("hoocak-answer-mode", Qmode);
+			document.querySelector(".mem-instruction").textContent =
+				Qmode === "tapping" ? "Tap the correct answer" : "Type the correct answer";
 			modeToggle.textContent = Qmode === "typing" ? "Use word selection" : "Use keyboard entry";
 			modeToggle.setAttribute("aria-pressed", String(Qmode === "tapping"));
 			screenKeyboard.innerHTML = "";
