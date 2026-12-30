@@ -232,8 +232,8 @@ console.log(`altertnatives: ${allAlts.join(' | ')}`);
 async function setCorrectClass() {
   if (!userAns.trim()) return;
   if (Qmode === "tapping") {
-	//tapping (any kind)
-    if (preTokenize(corrAns).replaceAll("　"," ") === userAns) {
+	//tapping choices retain original token case and punctuation internally
+    if (cfStrings(corrAns, userAns)) {
       wrap.classList.add('correct');
     }
     return
