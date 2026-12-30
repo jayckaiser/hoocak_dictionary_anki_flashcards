@@ -160,12 +160,15 @@ if (userAns === null) {
     pressedSequence = userAns.split('|');
     userAns = pressedSequence.map(N => keys[N - 1]).join(' ');
   }
+  const answerForDisplay = Qmode === "tapping"
+    ? userAns.split(/\s+/).map(displayTappingToken).join(' ')
+    : userAns;
   if (Qmode === "mchoice") {
 	  document.getElementsByClassName("mem-alert")[0].innerHTML = userAns; //text formatting, images and audio + latex in mcq
   } else if (!window.isMathJax) {
-    setTimeout(()=>document.getElementsByClassName("mem-alert")[0].innerText = userAns, 100); // "a<b" and "b>a" in plain text
+    setTimeout(()=>document.getElementsByClassName("mem-alert")[0].innerText = answerForDisplay, 100); // "a<b" and "b>a" in plain text
   } else {
-    MJconvert(htmlEscape(userAns)).then(res => document.getElementsByClassName("mem-alert")[0].innerHTML = res);
+    MJconvert(htmlEscape(answerForDisplay)).then(res => document.getElementsByClassName("mem-alert")[0].innerHTML = res);
   }
 }
 if (Qmode === "tapping" && userAns) { //pressedSequence can remain from previous cards
