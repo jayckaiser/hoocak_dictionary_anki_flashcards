@@ -35,7 +35,7 @@ URL = "https://dictionary.hochunk.org/index.php/Search"
 LANG = "L"  # L = Ho-Chunk; E = English
 TOKEN = "7"  # hard-coded in response payload form-data
 PAGE_SIZE = 25  # max records returned per page
-DELAY_SEC = 10  # seconds between requests
+DELAY_SEC = 3  # seconds between requests
 
 RAW_DIR = Path("raw")
 CACHE_DIR = RAW_DIR / "html"  # reuses previously-retrieved payloads
