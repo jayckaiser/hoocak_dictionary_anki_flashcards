@@ -433,26 +433,26 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
 <script>
 // Leaves blank answers ungraded, and matches typed answers more forgivingly.
 (function () {
-  const IGNORE_NASALITY = true;   // true: a, i, u are accepted for ą, į, ų (the difference is shown)
+  const IGNORE_SPECIAL_DIACRITICS = true;   // accept missing nasal hooks and carons, but show the difference
 
   if (Qmode !== "typing" || isMathJax) return;
   if (sessionStorage.getItem("userAnswer") === null) return;   // keep the template's own error message
 
   const spellDiff = document.getElementById("spelldiff");
 
-  function simplify(text, ignoreNasality) {
+  function simplify(text, ignoreSpecialDiacritics) {
     let s = text.normalize("NFD");
-    if (ignoreNasality) s = s.replace(/\u0328/g, "");          // the nasal hook
+    if (ignoreSpecialDiacritics) s = s.replace(/[\u0328\u030C]/g, "");
     return s.normalize("NFC").toLowerCase()
       .replace(/['`\u02BC\u2018]/g, "\u2019")                  // every apostrophe style becomes ’
       .replace(/[^\p{L}\p{M}\p{N}\s\u2019]/gu, "")             // other punctuation
       .replace(/\s+/g, " ").trim();
   }
 
-  function matches(ignoreNasality) {
-    const typed = simplify(userAns, ignoreNasality);
+  function matches(ignoreSpecialDiacritics) {
+    const typed = simplify(userAns, ignoreSpecialDiacritics);
     return typed !== "" && [corrAns, ...allAlts].some(answer =>
-      [answer, rmEnc(rmEnc(answer))].some(a => simplify(a, ignoreNasality) === typed));
+      [answer, rmEnc(rmEnc(answer))].some(a => simplify(a, ignoreSpecialDiacritics) === typed));
   }
 
   const bare = text => text.normalize("NFC").replace(/^[-=]+/, "").trim();
@@ -482,43 +482,119 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     return { graphemes, units };
   }
 
-  function nasalOnlyAnswer() {
+  function diacriticOnlyAnswer() {
     const typed = comparableGraphemes(userAns).units.map(unit => unit.value).join("");
-    const typedWithoutNasality = typed.replace(/\u0328/g, "");
+    const typedWithoutSpecialDiacritics = typed.replace(/[\u0328\u030C]/g, "");
     return [corrAns, ...allAlts]
       .flatMap(answer => [answer, rmEnc(rmEnc(answer))])
       .find(answer => {
         const expected = comparableGraphemes(answer).units.map(unit => unit.value).join("");
         return expected !== typed &&
-          expected.replace(/\u0328/g, "") === typedWithoutNasality;
+          expected.replace(/[\u0328\u030C]/g, "") === typedWithoutSpecialDiacritics;
       });
   }
 
-  function nasalDiffHtml(correct, typed) {
+  function diacriticDiffHtml(correct, typed) {
     const correctUnits = comparableGraphemes(correct).units;
     const typedParts = comparableGraphemes(typed);
     const highlights = new Set();
 
     typedParts.units.forEach((unit, index) => {
       const expected = correctUnits[index]?.value || "";
-      if (unit.value.replace(/\u0328/g, "") === expected.replace(/\u0328/g, "") &&
-          unit.value.includes("\u0328") !== expected.includes("\u0328")) {
+      if (unit.value.replace(/[\u0328\u030C]/g, "") === expected.replace(/[\u0328\u030C]/g, "") &&
+          [..."\u0328\u030C"].some(mark => unit.value.includes(mark) !== expected.includes(mark))) {
         highlights.add(unit.index);
       }
     });
 
     return typedParts.graphemes.map((grapheme, index) => {
       const escaped = htmlEscape(grapheme.normalize("NFC"));
-      return highlights.has(index) ? `<span class="nasality-diff">${escaped}</span>` : escaped;
+      return highlights.has(index) ? `<span class="diacritic-diff">${escaped}</span>` : escaped;
     }).join("");
   }
 
-  function highlightNasalAnswer(correct) {
+  function diffWithDiacritics(correct, typed) {
+    const correctParts = comparableGraphemes(correct);
+    const typedParts = comparableGraphemes(typed);
+    const correctUnits = correctParts.units;
+    const typedUnits = typedParts.units;
+    const withoutSpecialDiacritics = grapheme => grapheme.replace(/[\u0328\u030C]/g, "");
+    const isEquivalent = (a, b) =>
+      a.value === b.value ||
+      (a.value !== b.value && withoutSpecialDiacritics(a.value) === withoutSpecialDiacritics(b.value));
+    const rows = correctUnits.length + 1;
+    const columns = typedUnits.length + 1;
+    const common = Array.from({ length: rows }, () => Array(columns).fill(0));
+
+    for (let i = correctUnits.length - 1; i >= 0; i--) {
+      for (let j = typedUnits.length - 1; j >= 0; j--) {
+        common[i][j] = isEquivalent(correctUnits[i], typedUnits[j])
+          ? common[i + 1][j + 1] + 1
+          : Math.max(common[i + 1][j], common[i][j + 1]);
+      }
+    }
+
+    const segments = [];
+    const addSegment = (className, text) => {
+      if (!text) return;
+      const last = segments[segments.length - 1];
+      if (last && last.className === className) {
+        last.text += text;
+      } else {
+        segments.push({ className, text });
+      }
+    };
+    let hasDiacriticDifference = false;
+    let typedGraphemeIndex = 0;
+    const addTypedSegment = (className, unit) => {
+      if (typedGraphemeIndex < unit.index) {
+        addSegment("", typedParts.graphemes.slice(typedGraphemeIndex, unit.index).join(""));
+      }
+      addSegment(className, typedParts.graphemes[unit.index]);
+      typedGraphemeIndex = unit.index + 1;
+    };
+
+    let i = 0;
+    let j = 0;
+    while (i < correctUnits.length || j < typedUnits.length) {
+      if (i < correctUnits.length && j < typedUnits.length &&
+          isEquivalent(correctUnits[i], typedUnits[j]) &&
+          common[i][j] === common[i + 1][j + 1] + 1) {
+        const correct = correctUnits[i];
+        const answer = typedUnits[j];
+        if (correct.value === answer.value) {
+          addTypedSegment("typeGood", answer);
+        } else {
+          addTypedSegment("diacritic-diff", answer);
+          hasDiacriticDifference = true;
+        }
+        i++;
+        j++;
+      } else if (i < correctUnits.length &&
+                 (j === typedUnits.length || common[i + 1][j] >= common[i][j + 1])) {
+        addSegment("typeMissed", correctParts.graphemes[correctUnits[i++].index]);
+      } else {
+        addTypedSegment("typeBad", typedUnits[j++]);
+      }
+    }
+    if (typedGraphemeIndex < typedParts.graphemes.length) {
+      addSegment("", typedParts.graphemes.slice(typedGraphemeIndex).join(""));
+    }
+
+    const html = segments.map(segment =>
+      segment.className
+        ? `<span class="${segment.className}">${htmlEscape(segment.text.normalize("NFC"))}</span>`
+        : htmlEscape(segment.text.normalize("NFC"))
+    ).join("");
+    return { html, hasDiacriticDifference };
+  }
+
+  function highlightDiacriticAnswer(correct) {
     const answerBox = document.querySelector(".mem-alert");
     const render = () => {
       if (answerBox.textContent !== userAns) return;
       observer.disconnect();
-      answerBox.innerHTML = nasalDiffHtml(correct, userAns);
+      answerBox.innerHTML = diacriticDiffHtml(correct, userAns);
     };
     const observer = new MutationObserver(render);
     observer.observe(answerBox, { childList: true, characterData: true, subtree: true });
@@ -526,7 +602,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
   }
 
   function clearVerdict() {
-    wrap.classList.remove("wrong", "soclose", "correct", "nasality-only", "exact-answer");
+    wrap.classList.remove("wrong", "soclose", "correct", "diacritic-only", "exact-answer");
     document.querySelectorAll(".btn.preselected").forEach(b => b.classList.remove("preselected"));
     spellDiff.innerHTML = "";
   }
@@ -544,24 +620,32 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     }
 
     const sameSpelling = matches(false);
-    const nasalAnswer = sameSpelling ? null : nasalOnlyAnswer();
-    if (wrap.classList.contains("correct") && !nasalAnswer) {
+    const diacriticAnswer = sameSpelling ? null : diacriticOnlyAnswer();
+    const markedDiff = diffWithDiacritics(diacriticAnswer || corrAns, userAns);
+    if (wrap.classList.contains("correct") && !diacriticAnswer) {
       if (sameSpelling) wrap.classList.add("exact-answer");
+      if (markedDiff.hasDiacriticDifference) spellDiff.innerHTML = markedDiff.html;
       return;
     }
-    if (!sameSpelling && !(IGNORE_NASALITY && matches(true))) return;
+    if (!sameSpelling && !(IGNORE_SPECIAL_DIACRITICS && matches(true))) {
+      if (markedDiff.hasDiacriticDifference) spellDiff.innerHTML = markedDiff.html;
+      return;
+    }
 
     clearVerdict();
     wrap.classList.add("correct");
     if (sameSpelling) wrap.classList.add("exact-answer");
-    if (nasalAnswer) wrap.classList.add("nasality-only");
+    if (diacriticAnswer) wrap.classList.add("diacritic-only");
+    if (markedDiff.hasDiacriticDifference) spellDiff.innerHTML = markedDiff.html;
     highlightGood();
     if (!sameSpelling) {
-      if (nasalAnswer) {
-        highlightNasalAnswer(nasalAnswer);
+      if (diacriticAnswer) {
+        highlightDiacriticAnswer(diacriticAnswer);
       } else {
-        spellDiff.innerHTML =
-          stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the nasal vowels)";
+        if (!markedDiff.hasDiacriticDifference) {
+          spellDiff.innerHTML =
+            stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the spelling)";
+        }
       }
     }
   }

@@ -1772,19 +1772,23 @@ mjx-merror {
 .correct #spelldiff .typeBad {
   background: #f2c40088;
 }
-.correct.nasality-only input#typeans {
+.correct.diacritic-only input#typeans {
   --col-input-text: var(--col-text);
   --col-input-bg: #f2c40088;
 }
 .correct.exact-answer .mem-alert {
   display: none;
 }
-.correct.nasality-only .mem-alert {
+.correct.diacritic-only .mem-alert {
   color: var(--col-text);
 }
-.correct.nasality-only .mem-alert::after {
+.correct.diacritic-only .mem-alert::after {
   background: var(--mem-yellow);
 }
-.mem-alert .nasality-diff {
+.mem-alert .diacritic-diff {
   background: var(--mem-yellow);
+}
+#spelldiff .diacritic-diff {
+  background: var(--mem-yellow);
+  text-decoration: none;
 }
