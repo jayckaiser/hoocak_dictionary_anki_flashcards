@@ -4,13 +4,12 @@
 <data id="correctAnswer">{{Learnable}}</data>
 <data id="choices">{{Choices}}</data>
 
-<div class="card-content front listening-card" theme="MemRise" mode="typing">
+<div class="card-content front" theme="MemRise" mode="typing">
 
 	<div class="overhead">
 	</div>
 
 	<div class="mem-question no-alts memblob">
-		<div>Listen and type what you hear</div>
 		<div>{{Audio}}</div>
 	</div>
 
@@ -80,11 +79,13 @@ cardContF = document.querySelector(".card-content.front");
 defaultQmode = cardContF.getAttribute("mode") || (cardContF.classList.contains("mch") ? "mchoice" : "typing");
 hasChoiceOptions = !!document.getElementById("choices")?.textContent.trim();
 if (isFrontSide) {
-	preferredQmode = "typing";
-	Qmode = "typing";
+	preferredQmode = defaultQmode === "typing" && ["tapping", "mchoice"].includes(sessionStorage.getItem("hoocak-answer-mode"))
+		? "tapping"
+		: defaultQmode;
+	Qmode = defaultQmode;
+	sessionStorage.setItem("hoocak-answer-mode", preferredQmode);
 } else {
-	preferredQmode = "typing";
-	Qmode = "typing";
+	Qmode = sessionStorage.getItem("hoocak-answer-mode") || defaultQmode;
 }
 cardContF.setAttribute("mode", Qmode);
 isMathJax = cardContF.classList.contains("eq");
