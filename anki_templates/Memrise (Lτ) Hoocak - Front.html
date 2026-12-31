@@ -371,15 +371,20 @@ document.onkeyup = function (e) {
 }
 
 document.onkeydown = function (e) {
-	if (window.ongcd) {console.log("on cd");return;}
 	var ev = window.event || e;
+	if (window.ongcd && ev.key !== 'Enter' && (isFrontSide || ev.code !== 'Space')) {
+		console.log("on cd");
+		return;
+	}
 
 	if (ev.key === 'Enter' && document.activeElement?.id === 'answerModeToggle') {
 		return;
 	}
 
-	if (ev.key === 'Enter' && (tabSelected !== document.activeElement || tabSelected?.id === 'typeans')) {
+	if (platform !== "ios" && ev.key === 'Enter' && (tabSelected !== document.activeElement || tabSelected?.id === 'typeans')) {
 		//last action was NOT selecting element with Tab -> Enter=flip (prevent audio activation)
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
 		if (document.activeElement.matches('a.replay-button.soundLink')) {
 			document.activeElement.blur();
 		}
@@ -392,12 +397,12 @@ document.onkeydown = function (e) {
 		}
 	}
 
-	if (!isFrontSide && ev.code === 'Space') {
-		if (wrap.classList.contains("backside")) {
-			return;
+	if (platform !== "ios" && !isFrontSide && ev.code === 'Space') {
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
+		if (flipBtn && flipBtn.onclick) {
+			flipBtn.onclick();
 		}
-		e.preventDefault();
-		MemFlip(true);
 	}
 
 	if (isFrontSide && "1234567890".includes(ev.key) && (Qmode === "mchoice" || Qmode === "tapping")) {
