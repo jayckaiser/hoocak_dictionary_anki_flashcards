@@ -290,7 +290,7 @@ def main() -> None:
             ex_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"],
                 ex["hoocak"], ex["english"],
-                f"{e['lemma']}: {e['definition']}", " ".join(e["tags"]),
+                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", " ".join(e["tags"]),
                 sound_tag(ex["audio"]),
         ])
 
