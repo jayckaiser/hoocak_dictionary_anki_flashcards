@@ -1828,3 +1828,7 @@ mjx-merror {
 .suggested-rating:disabled {
   cursor: default;
 }
+
+.listening-card .answer-mode-toggle {
+  display: none;
+}
