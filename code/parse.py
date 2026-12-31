@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-Parse: turns the cached HTML in ./raw/ into Anki-ready files. Works entirely
+Parse: turns the cached HTML in ./raw/html into Anki-ready files. Works entirely
 offline; it never contacts the website, so it can be re-run as often as
 necessary to fix or refine the parsing.
 
 Usage:   python code/parse.py
 Outputs (in ./out/):
-    vocab.tsv      one row per dictionary entry
-    examples.tsv   one row per example sentence (linked to its entry)
+    cards.tsv      vocabulary entries and their example sentences, interleaved
     corpus.jsonl   lemma payloads, including example sentences and audio URLs
 
 TSV columns (no header row; Anki reads the #columns line instead):
-    vocab:    entry_id, lemma, pos, definition, domains, variants, notes, kind
-    examples: example_id, entry_id, hoocak, english, lemma, definition
+    cards:    entry_id, parent_id, Learnable, Definition, pos, domains, kind,
+              variants, Extra, tags, Audio
 """
 import csv
+import html
 import json
 import re
 import sys
@@ -25,18 +25,21 @@ from urllib.parse import unquote
 
 from bs4 import BeautifulSoup, Comment, NavigableString
 
-from survey import PREFIXES
+from audio import sound_tag
+from notes import extract_notes
+from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
-RAW = Path("raw")
-OUT = Path("out")
+
 ANKI_HEADERS = True  # '#...' lines read by Anki 2.1.54+; set False for older Anki
 
 FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
-VOCAB_COLS = ["entry_id", "lemma", "pos", "definition", "domains", "variants", "notes", "kind", "tags"]
-EX_COLS = ["example_id", "entry_id", "hoocak", "english", "lemma", "definition", "tags"]
+CARD_COLS = [
+    "entry_id", "parent_id", "Learnable", "Definition",
+    "pos", "domains", "kind", "variants", "Extra", "tags", "Audio"
+]
 
 
 def clean(s: str) -> str:
@@ -136,10 +139,12 @@ def parse_card(chunk: str, warnings: list, where: str):
     #   than one, such as "Physical Spatial" and "Psychic Cognition").
     # variants: for each "Variant:" block, take only the word forms (the
     #   span.wordclickL elements), so the "Variant:" label text is left out.
-    # notes: the free-text notes span, which is empty for most entries.
+    # notes: extracted text from different elements in the HTML (see `notes.py`).
     domains = [text_of(x) for x in soup.select("span.SemanticDomain__SemDomLabel")]
     variants = [text_of(w) for v in soup.select("span.VariantForm") for w in v.select("span.wordclickL")]
-    notes = text_of(soup.select_one("span.Notes"))
+    
+    extra = extract_notes(soup)
+    notes = extra["text"]
 
     # --- Example sentences -----------------------------------------------
     # Each example's Hoocąk sentence sits in a span.Example. Its English
@@ -180,6 +185,10 @@ def parse_card(chunk: str, warnings: list, where: str):
         if domain_tag := make_tag(d):
             tags.append(f"domain::{domain_tag}")
 
+    # Apply homonym superscripts to the lemma for disambiguation
+    if (homonym_superscript := extra["homonym"]):
+        lemma = f"{lemma}<sup>{homonym_superscript}</sup>"
+
     return {
         "entry_id": entry_id,
         "lemma": lemma,
@@ -188,6 +197,8 @@ def parse_card(chunk: str, warnings: list, where: str):
         "domains": domains,
         "variants": variants,
         "notes": notes,
+        "forms": extra["forms"],
+        "notes_html": extra["html"],
         "kind": kind,
         "tags": tags,
         "audio_male": audio_src(soup.select_one("span.Entry__AudioMale")),
@@ -204,13 +215,20 @@ def sort_key(path: Path):
     return (idx, prefix, offset)
 
 
-def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
+def write_tsv(path: Path, cols: list, rows: list) -> None:
     """ Shared write method for both vocab and example sentences """
     with path.open("w", newline="", encoding="utf-8") as f:
         if ANKI_HEADERS:
-            f.write("#separator:tab\n#html:false\n#guid column:1\n")
-            f.write("#columns:" + "\t".join(cols) + "\n")
-            f.write(f"#tags column:{cols.index('tags') + 1}\n")
+            header_str = "\t".join(cols)
+            
+            f.write(textwrap.dedent(f"""\
+            #separator:tab
+            #html:true
+            #guid column: {cols.index('entry_id') + 1}
+            #columns:{header_str}
+            #tags column:{cols.index('tags') + 1}
+            """))
+        
         w = csv.writer(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL, lineterminator="\n")
         for r in rows:
             w.writerow(r)
@@ -218,9 +236,9 @@ def write_tsv(path: Path, cols: list, rows: list, guid_note: str) -> None:
 
 def main() -> None:
     # Sort cached files into Hoocak alphabetical order.
-    files = sorted((p for p in RAW.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
+    files = sorted((p for p in CACHE_DIR.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
     if not files:
-        sys.exit("No cached pages found in ./raw/")
+        sys.exit(f"No cached pages found in {CACHE_DIR}.")
 
     # Validate each raw output for duplicates and empty text.
     warnings, entries, seen = [], [], set()
@@ -244,30 +262,34 @@ def main() -> None:
             warnings.append(f"{path.name}: found {expected} lemma spans but parsed {got} entries")
 
     # Format the outputs as JSONL payloads and TSV flashcards
-    OUT.mkdir(exist_ok=True)
+    OUT_DIR.mkdir(exist_ok=True)
 
-    vocab_rows, ex_rows = [], []
+    card_rows = []
+    example_count = 0
     for e in entries:
-        # Write the vocab flashcards...
-        vocab_rows.append([
-            e["entry_id"], e["lemma"], e["pos"], e["definition"],
-            "; ".join(e["domains"]), ", ".join(e["variants"]),
-            e["notes"], e["kind"], " ".join(e["tags"])
+        # Vocabulary and example notes share one Anki note type and field set.
+        esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
+        card_rows.append([
+            e["entry_id"], "", e["lemma"], esc(e["definition"]),
+            esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
+            esc(", ".join(e["variants"])),
+            e["notes_html"], " ".join(e["tags"]),
+            sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
         ])
 
-        # And the example sentences...
-        # (Note that if more sentences are added later, these indexes will break!)
+        # Keep each entry's examples immediately after its vocabulary row.
         for idx, ex in enumerate(e["examples"], 1):
-            ex_rows.append([
-                f"{e['entry_id']}-{idx}", e["entry_id"],
-                ex["hoocak"], ex["english"],
-                e["lemma"], e["definition"], " ".join(e["tags"])
-        ])
+            card_rows.append([
+                f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
+                "", "", "", "",
+                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", " ".join(e["tags"]),
+                sound_tag(ex["audio"]),
+            ])
+            example_count += 1
 
     # Write all files to disk.
-    write_tsv(OUT / "vocab.tsv", VOCAB_COLS, vocab_rows, "entry_id")
-    write_tsv(OUT / "examples.tsv", EX_COLS, ex_rows, "example_id")
-    with (OUT / "corpus.jsonl").open("w", encoding="utf-8") as f:
+    write_tsv(OUT_DIR / "cards.tsv", CARD_COLS, card_rows)
+    with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
@@ -278,12 +300,12 @@ def main() -> None:
         Files parsed:        {len(files)}
         Entries:             {len(entries)}
           affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}
-        Example sentences:   {len(ex_rows)}
+        Example sentences:   {example_count}
         Duplicate IDs skipped: {dup_ids}
         Warnings:            {len(warnings)}
         {warnings_str}
 
-        Wrote {OUT}/vocab.tsv, {OUT}/examples.tsv, {OUT}/corpus.jsonl
+        Wrote {OUT_DIR}/cards.tsv, {OUT_DIR}/corpus.jsonl
     """)
     sys.stdout.write(summary)
     sys.stdout.flush()

@@ -35,10 +35,12 @@ URL = "https://dictionary.hochunk.org/index.php/Search"
 LANG = "L"  # L = Ho-Chunk; E = English
 TOKEN = "7"  # hard-coded in response payload form-data
 PAGE_SIZE = 25  # max records returned per page
-DELAY_SEC = 10  # seconds between requests
+DELAY_SEC = 3  # seconds between requests
 
-CACHE_DIR = Path("raw")  # reuses previously-retrieved payloads
-OUT_CSV = Path("survey.csv")
+RAW_DIR = Path("raw")
+CACHE_DIR = RAW_DIR / "html"  # reuses previously-retrieved payloads
+OUT_DIR = Path("out")
+OUT_CSV = OUT_DIR / "survey.csv"
 
 # The 39 active buttons from the site's alphabet bar ('u' and 'y' are greyed
 # out, so they are left out). Written as escapes so file encoding can't
