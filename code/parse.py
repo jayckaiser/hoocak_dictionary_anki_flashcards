@@ -11,11 +11,12 @@ Outputs (in ./out/):
 
 TSV columns (no header row; Anki reads the #columns line instead):
     cards:    entry_id, parent_id, Learnable, Definition, pos, domains, kind,
-              variants, Extra, tags, Audio
+              variants, Extra, Choices, tags, Audio
 """
 import csv
 import html
 import json
+import random
 import re
 import sys
 import textwrap
@@ -37,9 +38,10 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 CARD_COLS = [
-    "entry_id", "parent_id", "Learnable", "Definition",
-    "pos", "domains", "kind", "variants", "Extra", "tags", "Audio"
+    "entry_id", "parent_id", "Learnable", "Definition", "pos", "domains",
+    "kind", "variants", "Extra", "Choices", "tags", "Audio"
 ]
+CHOICE_COUNT = 6  # Includes the correct answer.
 
 
 def clean(s: str) -> str:
@@ -57,6 +59,41 @@ def make_tag(value: str) -> str:
 
 def text_of(node) -> str:
     return clean(node.get_text()) if node is not None else ""
+
+
+def choice_label(lemma: str) -> str:
+    """Choice buttons omit the homonym superscript displayed separately in cards."""
+    return re.sub(r"<sup>.*?</sup>", "", lemma, flags=re.IGNORECASE).strip()
+
+
+def make_choice_options(entries: list) -> dict:
+    """Create a stable set of up to five distinct vocabulary distractors per entry."""
+    pool_by_key = {}
+    for entry in entries:
+        label = choice_label(entry["lemma"])
+        key = unicodedata.normalize("NFC", label).casefold()
+        if key and "|" not in label:
+            pool_by_key.setdefault(key, label)
+
+    pool = list(pool_by_key.items())
+    random.Random("hoocak-choice-pool-v1").shuffle(pool)
+    pool_index = {key: index for index, (key, _) in enumerate(pool)}
+    options_by_entry = {}
+
+    for entry in entries:
+        answer_key = unicodedata.normalize("NFC", choice_label(entry["lemma"])).casefold()
+        start = pool_index.get(answer_key)
+        distractors = []
+        if start is not None:
+            for offset in range(1, len(pool)):
+                key, label = pool[(start + offset) % len(pool)]
+                if key != answer_key:
+                    distractors.append(label)
+                    if len(distractors) == CHOICE_COUNT - 1:
+                        break
+        options_by_entry[entry["entry_id"]] = "|".join(distractors)
+
+    return options_by_entry
 
 
 def strings_after_marker(p) -> str:
@@ -267,6 +304,7 @@ def main() -> None:
 
     card_rows = []
     example_count = 0
+    choice_options = make_choice_options(entries)
     for e in entries:
         # Vocabulary and example notes share one Anki note type and field set.
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
@@ -274,7 +312,7 @@ def main() -> None:
             e["entry_id"], "", e["lemma"], esc(e["definition"]),
             esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
             esc(", ".join(e["variants"])),
-            e["notes_html"], " ".join(e["tags"]),
+            e["notes_html"], choice_options[e["entry_id"]], " ".join(e["tags"]),
             sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
         ])
 
@@ -283,7 +321,7 @@ def main() -> None:
             card_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
                 "", "", "", "",
-                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", " ".join(e["tags"]),
+                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", "", " ".join(e["tags"]),
                 sound_tag(ex["audio"]),
             ])
             example_count += 1

@@ -112,9 +112,9 @@ The complete record: one JSON object per line, one line per dictionary entry.
 
 Vocabulary entries and example sentences are flattened into one UTF-8, tab-separated file for import into a shared Anki note type. Each row has these fields:
 
-`entry_id`, `parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, `tags`, `Audio`
+`entry_id`, `parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, `Choices`, `tags`, `Audio`
 
-Rows are ordered as each vocabulary entry followed immediately by its example sentences. A vocabulary row has an empty `parent_id`; each example row gets a unique ID formed from the entry ID and a counter (for example `686748-1`) and has its parent entry ID in `parent_id`. Fields not used for a particular row type are blank. The example's `Extra` repeats the parent lemma and definition.
+Rows are ordered as each vocabulary entry followed immediately by its example sentences. A vocabulary row has an empty `parent_id`; each example row gets a unique ID formed from the entry ID and a counter (for example `686748-1`) and has its parent entry ID in `parent_id`. `Choices` contains up to five other distinct vocabulary headwords on vocabulary rows, and is blank on example rows. The correct headword is added at review time and the options are shuffled. Fields not used for a particular row type are blank. The example's `Extra` repeats the parent lemma and definition.
 
 The file begins with `#` header lines that Anki 2.1.54+ reads to set the separator, HTML handling, default note type, unique-ID column, tags column, and field names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
 
@@ -143,7 +143,7 @@ They show:
 
 ## Importing into Anki
 
-1. Create one shared note type named `Memrise (Lτ) Hoocak`. Add fields for the regular `cards.tsv` columns (`parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, and `Audio`), plus `Choices` and `Extra 2`, which the templates reference but the parser does not populate.
+1. Create one shared note type named `Memrise (Lτ) Hoocak`. Add fields for the regular `cards.tsv` columns (`parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, `Choices`, and `Audio`), plus `Extra 2`, which the templates reference but the parser does not populate.
 2. In Anki, choose **File → Import** and select `cards.tsv`; the header should preselect the matching note type. Choose a deck.
 3. Check the column mapping. The headers mark `entry_id` as the note GUID and `tags` as the tags column; map the remaining columns to their matching fields.
 
@@ -157,7 +157,7 @@ The current templates are in [`anki_templates/`](anki_templates/):
 - [`Memrise (Lτ) Hoocak - Back.html`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Back.html) — answer, definition, Extra, audio, and grading feedback.
 - [`Memrise (Lτ) Hoocak - Styling.css`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Styling.css) — layout, themes, colors, and fonts.
 
-In Anki, open **Tools → Manage Note Types**, select the shared note type, choose **Cards**, and paste the Front and Back files into their matching template panels and the CSS file into **Styling**. The typing/word-selection toggle stays on the chosen mode for the current study session.
+In Anki, open **Tools → Manage Note Types**, select the shared note type, choose **Cards**, and paste the Front and Back files into their matching template panels and the CSS file into **Styling**. The typing/word-selection toggle stays on the chosen mode for the current study session. In word-selection mode, vocabulary cards show up to six headword choices; example cards continue to use shuffled word tiles.
 
 Following the conventions of the [Pan-Siouxan Keyboard](https://www.hoocak.org/pan-siouan-keyboard/), special characters can be typed directly:
 - Add a wookąnąk: `s;;`, `z;;`, `g;;` -> `š`, `ž`, `ǧ`

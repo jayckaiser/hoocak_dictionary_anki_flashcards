@@ -2,11 +2,11 @@
 #html:true
 #notetype:Memrise (Lτ) Hoocak
 #guid column: 1
-#columns:entry_id	parent_id	Learnable	Definition	pos	domains	kind	variants	Extra	tags	Audio
-#tags column:10
-000001		placeholder-word	placeholder definition one; placeholder definition two	noun	Placeholder Domain A	word	placeholder-variant		pos::noun kind::word domain::Placeholder_Domain_A	
-000001-1	000001	Placeholder Hoocąk sentence one.	Placeholder English translation, one.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two	pos::noun kind::word domain::Placeholder_Domain_A	
-000001-2	000001	Placeholder Hoocąk sentence two.	Placeholder English translation, two.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two	pos::noun kind::word domain::Placeholder_Domain_A	
-000002		-placeholder-affix	placeholder meaning	affix	Placeholder Domain B	affix/clitic			pos::affix kind::affix_clitic domain::Placeholder_Domain_B	
-000002-1	000002	Placeholder Hoocąk sentence three.	Placeholder English translation three.					<b>-placeholder-affix</b>: placeholder meaning	pos::affix kind::affix_clitic domain::Placeholder_Domain_B	
-000003		placeholder-multisense	1. placeholder first sense 2. placeholder second sense; placeholder alternate gloss	verb	Placeholder Domain A; Placeholder Domain C	word			pos::verb kind::word domain::Placeholder_Domain_A domain::Placeholder_Domain_C	
+#columns:entry_id	parent_id	Learnable	Definition	pos	domains	kind	variants	Extra	Choices	tags	Audio
+#tags column:11
+000001		placeholder-word	placeholder definition one; placeholder definition two	noun	Placeholder Domain A	word	placeholder-variant		-placeholder-affix|placeholder-multisense	pos::noun kind::word domain::Placeholder_Domain_A	
+000001-1	000001	Placeholder Hoocąk sentence one.	Placeholder English translation, one.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two		pos::noun kind::word domain::Placeholder_Domain_A	
+000001-2	000001	Placeholder Hoocąk sentence two.	Placeholder English translation, two.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two		pos::noun kind::word domain::Placeholder_Domain_A	
+000002		-placeholder-affix	placeholder meaning	affix	Placeholder Domain B	affix/clitic			placeholder-word|placeholder-multisense	pos::affix kind::affix_clitic domain::Placeholder_Domain_B	
+000002-1	000002	Placeholder Hoocąk sentence three.	Placeholder English translation three.					<b>-placeholder-affix</b>: placeholder meaning		pos::affix kind::affix_clitic domain::Placeholder_Domain_B	
+000003		placeholder-multisense	1. placeholder first sense 2. placeholder second sense; placeholder alternate gloss	verb	Placeholder Domain A; Placeholder Domain C	word			placeholder-word|-placeholder-affix	pos::verb kind::word domain::Placeholder_Domain_A domain::Placeholder_Domain_C	
