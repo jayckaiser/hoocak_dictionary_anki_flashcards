@@ -4,7 +4,7 @@
 #guid column: 1
 #columns:entry_id	parent_id	Learnable	Definition	pos	domains	kind	variants	Extra	Choices	tags	Audio
 #tags column:11
-000001		placeholder-word	placeholder definition one; placeholder definition two	noun	Placeholder Domain A	word	placeholder-variant		-placeholder-affix|placeholder-multisense	pos::noun kind::word domain::Placeholder_Domain_A	
+000001		placeholder-word	placeholder definition one; placeholder definition two	noun	Placeholder Domain A	word	placeholder-variant		placeholder-multisense|-placeholder-affix	pos::noun kind::word domain::Placeholder_Domain_A	
 000001-1	000001	Placeholder Hoocąk sentence one.	Placeholder English translation, one.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two		pos::noun kind::word domain::Placeholder_Domain_A	
 000001-2	000001	Placeholder Hoocąk sentence two.	Placeholder English translation, two.					<b>placeholder-word</b>: placeholder definition one; placeholder definition two		pos::noun kind::word domain::Placeholder_Domain_A	
 000002		-placeholder-affix	placeholder meaning	affix	Placeholder Domain B	affix/clitic			placeholder-word|placeholder-multisense	pos::affix kind::affix_clitic domain::Placeholder_Domain_B	

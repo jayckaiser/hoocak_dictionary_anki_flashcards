@@ -16,7 +16,6 @@ TSV columns (no header row; Anki reads the #columns line instead):
 import csv
 import html
 import json
-import random
 import re
 import sys
 import textwrap
@@ -27,6 +26,7 @@ from urllib.parse import unquote
 from bs4 import BeautifulSoup, Comment, NavigableString
 
 from audio import sound_tag
+from choice_options import make_choice_options
 from notes import extract_notes
 from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
@@ -41,7 +41,6 @@ CARD_COLS = [
     "entry_id", "parent_id", "Learnable", "Definition", "pos", "domains",
     "kind", "variants", "Extra", "Choices", "tags", "Audio"
 ]
-CHOICE_COUNT = 6  # Includes the correct answer.
 
 
 def clean(s: str) -> str:
@@ -59,41 +58,6 @@ def make_tag(value: str) -> str:
 
 def text_of(node) -> str:
     return clean(node.get_text()) if node is not None else ""
-
-
-def choice_label(lemma: str) -> str:
-    """Choice buttons omit the homonym superscript displayed separately in cards."""
-    return re.sub(r"<sup>.*?</sup>", "", lemma, flags=re.IGNORECASE).strip()
-
-
-def make_choice_options(entries: list) -> dict:
-    """Create a stable set of up to five distinct vocabulary distractors per entry."""
-    pool_by_key = {}
-    for entry in entries:
-        label = choice_label(entry["lemma"])
-        key = unicodedata.normalize("NFC", label).casefold()
-        if key and "|" not in label:
-            pool_by_key.setdefault(key, label)
-
-    pool = list(pool_by_key.items())
-    random.Random("hoocak-choice-pool-v1").shuffle(pool)
-    pool_index = {key: index for index, (key, _) in enumerate(pool)}
-    options_by_entry = {}
-
-    for entry in entries:
-        answer_key = unicodedata.normalize("NFC", choice_label(entry["lemma"])).casefold()
-        start = pool_index.get(answer_key)
-        distractors = []
-        if start is not None:
-            for offset in range(1, len(pool)):
-                key, label = pool[(start + offset) % len(pool)]
-                if key != answer_key:
-                    distractors.append(label)
-                    if len(distractors) == CHOICE_COUNT - 1:
-                        break
-        options_by_entry[entry["entry_id"]] = "|".join(distractors)
-
-    return options_by_entry
 
 
 def strings_after_marker(p) -> str:
