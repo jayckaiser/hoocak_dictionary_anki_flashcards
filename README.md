@@ -116,7 +116,7 @@ Vocabulary entries and example sentences are flattened into one UTF-8, tab-separ
 
 Rows are ordered as each vocabulary entry followed immediately by its example sentences. A vocabulary row has an empty `parent_id`; each example row gets a unique ID formed from the entry ID and a counter (for example `686748-1`) and has its parent entry ID in `parent_id`. Fields not used for a particular row type are blank. The example's `Extra` repeats the parent lemma and definition.
 
-The file begins with `#` header lines that Anki 2.1.54+ reads to set the separator, HTML handling, unique-ID column, tags column, and field names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
+The file begins with `#` header lines that Anki 2.1.54+ reads to set the separator, HTML handling, default note type, unique-ID column, tags column, and field names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
 
 ### Audio files and playback
 
@@ -143,8 +143,8 @@ They show:
 
 ## Importing into Anki
 
-1. Create one shared note type. Add fields for the regular `cards.tsv` columns (`parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, and `Audio`), plus `Choices` and `Extra 2`, which the templates reference but the parser does not populate.
-2. In Anki, choose **File → Import** and select `cards.tsv`, then choose the shared note type and a deck.
+1. Create one shared note type named `Memrise (Lτ) Hoocak`. Add fields for the regular `cards.tsv` columns (`parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, and `Audio`), plus `Choices` and `Extra 2`, which the templates reference but the parser does not populate.
+2. In Anki, choose **File → Import** and select `cards.tsv`; the header should preselect the matching note type. Choose a deck.
 3. Check the column mapping. The headers mark `entry_id` as the note GUID and `tags` as the tags column; map the remaining columns to their matching fields.
 
 The first column acts as each note's unique ID, so re-importing a corrected file updates existing notes without duplicating them or losing review history. When switching from the former separate files, ensure the shared note type's fields and templates are configured before importing.

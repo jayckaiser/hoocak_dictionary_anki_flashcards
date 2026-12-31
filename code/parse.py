@@ -224,6 +224,7 @@ def write_tsv(path: Path, cols: list, rows: list) -> None:
             f.write(textwrap.dedent(f"""\
             #separator:tab
             #html:true
+            #notetype:Memrise (Lτ) Hoocak
             #guid column: {cols.index('entry_id') + 1}
             #columns:{header_str}
             #tags column:{cols.index('tags') + 1}
