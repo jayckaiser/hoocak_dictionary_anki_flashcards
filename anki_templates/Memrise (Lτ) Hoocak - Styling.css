@@ -384,7 +384,7 @@ body:has(div.card-content[theme="Sunset"]):not(.nightMode):not(.night_mode) {
     --col-wrong-border: #a5202a;
     --col-wrong-bg: #f55b50;
 }
-body:has(div.card-content[theme="Sunset"]):not(.nightMode):not(.night_mode) #spelldiff :is(.typeGood, .typeBad, .typeMissed) {
+body:has(div.card-content[theme="Sunset"]):not(.nightMode):not(.night_mode) .mem-alert :is(.typeGood, .typeBad, .typeMissed) {
   color: var(--col-text);
 }
 body:has(div.card-content[theme="Sunset"]):not(.nightMode):not(.night_mode) .membtn {
@@ -416,7 +416,7 @@ body:has(div.card-content[theme="Sunset"]):is(.nightMode, .night_mode) {
 body:has(div.card-content[theme="Sunset"]):is(.nightMode, .night_mode) .front-extra {
     color: var(--col-sunset-darkerblue);
 }
-body:has(div.card-content[theme="Sunset"]):is(.nightMode, .night_mode) #spelldiff :is(.typeGood, .typeBad, .typeMissed) {
+body:has(div.card-content[theme="Sunset"]):is(.nightMode, .night_mode) .mem-alert :is(.typeGood, .typeBad, .typeMissed) {
     color: var(--col-sunset-focuspaleblue);
 }
 body:has(div.card-content[theme="Sunset"]):is(.nightMode, .night_mode).card .cloze,
@@ -1340,35 +1340,23 @@ a.replay-button.failed {
 
 /* ーーーーーーー Spelling diffs ーーーーーーー */
 #spelldiff {
-  font-size: 14px;
-}
-#spelldiff.large {
-  font-size: 18px;
+  display: none;
 }
 
-#spelldiff:not(:empty)::before {
-  content: 'You wrote: ';
-}
-/*
-body:has(.card-content[mode="tapping"]) #spelldiff:not(:empty)::before {
-  content: 'You tapped: ';
-}
-*/
-
-#spelldiff :is(.typeGood, .typeBad, .typeMissed) {
+.mem-alert :is(.typeGood, .typeBad, .typeMissed) {
   color: var(--col-input-text);
   font-weight: bold;
 	font-variant-ligatures: no-common-ligatures;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
-#spelldiff .typeGood {
+.mem-alert .typeGood {
   background: var(--col-spell-good);
 }
-#spelldiff .typeMissed {
+.mem-alert .typeMissed {
   background: var(--col-spell-missed);
 }
-#spelldiff .typeBad {
+.mem-alert .typeBad {
   background: var(--col-spell-bad);
   text-decoration: line-through;
 }
@@ -1770,7 +1758,7 @@ mjx-merror {
 /* place your styles and modifications below */
 
 /* Accepted answers: mark typos in yellow instead of red */
-.correct #spelldiff .typeBad {
+.correct .mem-alert .typeBad {
   background: #f2c40088;
 }
 .backside.correct.diacritic-only input#typeans {
@@ -1788,10 +1776,6 @@ mjx-merror {
 }
 .mem-alert .diacritic-diff {
   background: var(--mem-yellow);
-}
-#spelldiff .diacritic-diff {
-  background: var(--mem-yellow);
-  text-decoration: none;
 }
 .answer-mode-toggle {
   position: absolute;

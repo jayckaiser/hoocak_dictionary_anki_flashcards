@@ -185,6 +185,21 @@ console.log(`user answer: ${userAns} | correct answer: ${corrAns}`);
 </script>
 
 <script>
+(function () {
+  const spellDiff = document.getElementById("spelldiff");
+  const answerBox = document.querySelector(".mem-alert");
+  const syncAnswerDiff = () => {
+    if (spellDiff.innerHTML && answerBox.innerHTML !== spellDiff.innerHTML) {
+      answerBox.innerHTML = spellDiff.innerHTML;
+    }
+  };
+  const observer = new MutationObserver(syncAnswerDiff);
+  observer.observe(spellDiff, { childList: true, characterData: true, subtree: true });
+  observer.observe(answerBox, { childList: true, characterData: true, subtree: true });
+})();
+</script>
+
+<script>
 //answer comparison rules
 function rmEnc(s) {
 	//removes parts enclosed in the innermost parentheses
@@ -297,7 +312,13 @@ setCorrectClass().then(() => {
 				wrap.classList.add('wrong');
 		} else {
 	//type-in or tapping
-			diff = stringDiff((Qmode !== "tapping") ? corrAns : preTokenize(corrAns).replaceAll("　"," "), userAns);
+			const correctForDiff = Qmode === "tapping"
+				? preTokenize(corrAns).replaceAll("　", " ").split(/\s+/).map(displayTappingToken).join(" ")
+				: corrAns;
+			const answerForDiff = Qmode === "tapping"
+				? userAns.split(/\s+/).map(displayTappingToken).join(" ")
+				: userAns;
+			diff = stringDiff(correctForDiff, answerForDiff);
 			if (diff.score > 0.67) {
 				wrap.classList.add('soclose');
 			} else {
@@ -512,16 +533,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
       });
   }
 
-  function diacriticDiffHtml(correct, typed) {
-    const typedParts = comparableGraphemes(typed);
-    const highlights = diffWithDiacritics(correct, typed).typedDifferenceIndexes;
-
-    return typedParts.graphemes.map((grapheme, index) => {
-      const escaped = htmlEscape(grapheme.normalize("NFC"));
-      return highlights.has(index) ? `<span class="diacritic-diff">${escaped}</span>` : escaped;
-    }).join("");
-  }
-
   function diffWithDiacritics(correct, typed) {
     const correctParts = comparableGraphemes(correct);
     const typedParts = comparableGraphemes(typed);
@@ -570,7 +581,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
       }
     };
     let hasToleratedDifference = false;
-    const typedDifferenceIndexes = new Set();
     let typedGraphemeIndex = 0;
     const addTypedSegment = (className, unit) => {
       if (typedGraphemeIndex < unit.index) {
@@ -593,7 +603,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         } else {
           addTypedSegment("diacritic-diff", answer);
           hasToleratedDifference = true;
-          typedDifferenceIndexes.add(answer.index);
         }
         i++;
         j++;
@@ -604,16 +613,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         const isSpaceDifference = unit.value === " ";
         addSegment(isLengthDifference || isSpaceDifference ? "diacritic-diff" : "typeMissed",
           correctParts.graphemes[unit.index]);
-        if (isLengthDifference || isSpaceDifference) {
-          hasToleratedDifference = true;
-          if (isSpaceDifference) {
-            const typedNeighbor = typedUnits[j]?.value !== " " ? typedUnits[j] : typedUnits[j - 1];
-            if (typedNeighbor && typedNeighbor.value !== " ") typedDifferenceIndexes.add(typedNeighbor.index);
-          } else {
-            const typedMatchIndex = sameBaseVowel(typedUnits[j - 1], unit) ? j - 1 : j;
-            if (typedUnits[typedMatchIndex]) typedDifferenceIndexes.add(typedUnits[typedMatchIndex].index);
-          }
-        }
+        if (isLengthDifference || isSpaceDifference) hasToleratedDifference = true;
         i++;
       } else {
         const unit = typedUnits[j];
@@ -622,7 +622,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         addTypedSegment(isLengthDifference || isSpaceDifference ? "diacritic-diff" : "typeBad", unit);
         if (isLengthDifference || isSpaceDifference) {
           hasToleratedDifference = true;
-          typedDifferenceIndexes.add(unit.index);
         }
         j++;
       }
@@ -636,19 +635,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         ? `<span class="${segment.className}">${htmlEscape(segment.text.normalize("NFC"))}</span>`
         : htmlEscape(segment.text.normalize("NFC"))
     ).join("");
-    return { html, hasToleratedDifference, typedDifferenceIndexes };
-  }
-
-  function highlightDiacriticAnswer(correct) {
-    const answerBox = document.querySelector(".mem-alert");
-    const render = () => {
-      if (answerBox.textContent !== userAns) return;
-      observer.disconnect();
-      answerBox.innerHTML = diacriticDiffHtml(correct, userAns);
-    };
-    const observer = new MutationObserver(render);
-    observer.observe(answerBox, { childList: true, characterData: true, subtree: true });
-    render();
+    return { html, hasToleratedDifference };
   }
 
   function clearVerdict() {
@@ -681,7 +668,6 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
         matches(true, IGNORE_VOWEL_LENGTH, IGNORE_SPACES))) {
       if (markedDiff.hasToleratedDifference) {
         spellDiff.innerHTML = markedDiff.html;
-        highlightDiacriticAnswer(corrAns);
       }
       return;
     }
@@ -692,15 +678,9 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     if (diacriticAnswer) wrap.classList.add("diacritic-only");
     if (markedDiff.hasToleratedDifference) spellDiff.innerHTML = markedDiff.html;
     highlightGood();
-    if (!sameSpelling) {
-      if (diacriticAnswer) {
-        highlightDiacriticAnswer(diacriticAnswer);
-      } else {
-        if (!markedDiff.hasToleratedDifference) {
-          spellDiff.innerHTML =
-            stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the spelling)";
-        }
-      }
+    if (!sameSpelling && !diacriticAnswer && !markedDiff.hasToleratedDifference) {
+      spellDiff.innerHTML =
+        stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the spelling)";
     }
   }
   adjust();
