@@ -77,8 +77,9 @@ if (isFrontSide) {
 //determine input flags
 cardContF = document.querySelector(".card-content.front");
 defaultQmode = cardContF.getAttribute("mode") || (cardContF.classList.contains("mch") ? "mchoice" : "typing");
+hasChoiceOptions = !!document.getElementById("choices")?.textContent.trim();
 if (isFrontSide) {
-	preferredQmode = defaultQmode === "typing" && sessionStorage.getItem("hoocak-answer-mode") === "tapping"
+	preferredQmode = defaultQmode === "typing" && ["tapping", "mchoice"].includes(sessionStorage.getItem("hoocak-answer-mode"))
 		? "tapping"
 		: defaultQmode;
 	Qmode = defaultQmode;
@@ -732,17 +733,39 @@ if (isFrontSide) {
 			tapAnsArea.querySelectorAll(".membtn").forEach(button => button.remove());
 			storeAnswer("");
 
-			Qmode = Qmode === "typing" ? "tapping" : "typing";
+			Qmode = Qmode === "typing" ? (hasChoiceOptions ? "mchoice" : "tapping") : "typing";
 			cardContF.setAttribute("mode", Qmode);
 			sessionStorage.setItem("hoocak-answer-mode", Qmode);
 			const toggleLabel = Qmode === "typing" ? "Use word selection" : "Use keyboard entry";
 			modeToggle.innerHTML = Qmode === "typing" ? wordSelectionIcon : keyboardEntryIcon;
 			modeToggle.setAttribute("aria-label", toggleLabel);
 			modeToggle.title = toggleLabel;
-			modeToggle.setAttribute("aria-pressed", String(Qmode === "tapping"));
+			modeToggle.setAttribute("aria-pressed", String(Qmode !== "typing"));
 			screenKeyboard.innerHTML = "";
 
-			if (Qmode === "tapping") {
+			if (Qmode === "mchoice") {
+				const distractors = shuffle([...new Set(choices.filter(choice => choice && choice !== corrAns))])
+					.slice(0, (window.mchOptionsN || 6) - 1);
+				keys = shuffle([corrAns, ...distractors]);
+				keysString = keys.join("|");
+				sessionStorage.setItem("card-keyboard", keysString);
+				keys.forEach(choice => {
+					const button = document.createElement("div");
+					button.classList.add("membtn");
+					button.innerHTML = choice;
+					if (choice === corrAns || allAlts.includes(choice)) button.classList.add("correct");
+					screenKeyboard.appendChild(button);
+				});
+				keyboardButtons = screenKeyboard.querySelectorAll(".membtn");
+				keyboardButtons.forEach(button => {
+					button.onclick = () => {
+						storeAnswer(button.innerHTML);
+						keyboardButtons.forEach(other => other.classList.remove("pressed"));
+						button.classList.add("pressed");
+						flipToBack();
+					};
+				});
+			} else if (Qmode === "tapping") {
 				const tokens = shuffle(preTokenize(corrAns).split(" ").map(token => token.trim()));
 				keysString = tokens.join(" ");
 				keys = keysString ? keysString.split(" ") : [];

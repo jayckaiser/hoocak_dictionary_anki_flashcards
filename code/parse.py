@@ -11,7 +11,7 @@ Outputs (in ./out/):
 
 TSV columns (no header row; Anki reads the #columns line instead):
     cards:    entry_id, parent_id, Learnable, Definition, pos, domains, kind,
-              variants, Extra, tags, Audio
+              variants, Extra, Choices, tags, Audio
 """
 import csv
 import html
@@ -26,6 +26,7 @@ from urllib.parse import unquote
 from bs4 import BeautifulSoup, Comment, NavigableString
 
 from audio import sound_tag
+from choice_options import make_choice_options
 from notes import extract_notes
 from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
@@ -37,8 +38,8 @@ CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
 CARD_COLS = [
-    "entry_id", "parent_id", "Learnable", "Definition",
-    "pos", "domains", "kind", "variants", "Extra", "tags", "Audio"
+    "entry_id", "parent_id", "Learnable", "Definition", "pos", "domains",
+    "kind", "variants", "Extra", "Choices", "tags", "Audio"
 ]
 
 
@@ -224,6 +225,7 @@ def write_tsv(path: Path, cols: list, rows: list) -> None:
             f.write(textwrap.dedent(f"""\
             #separator:tab
             #html:true
+            #notetype:Memrise (Lτ) Hoocak
             #guid column: {cols.index('entry_id') + 1}
             #columns:{header_str}
             #tags column:{cols.index('tags') + 1}
@@ -266,6 +268,7 @@ def main() -> None:
 
     card_rows = []
     example_count = 0
+    choice_options = make_choice_options(entries)
     for e in entries:
         # Vocabulary and example notes share one Anki note type and field set.
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
@@ -273,7 +276,7 @@ def main() -> None:
             e["entry_id"], "", e["lemma"], esc(e["definition"]),
             esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
             esc(", ".join(e["variants"])),
-            e["notes_html"], " ".join(e["tags"]),
+            e["notes_html"], choice_options[e["entry_id"]], " ".join(e["tags"]),
             sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
         ])
 
@@ -282,7 +285,7 @@ def main() -> None:
             card_rows.append([
                 f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
                 "", "", "", "",
-                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", " ".join(e["tags"]),
+                f"<b>{e['lemma']}</b>: {esc(e['definition'])}", "", " ".join(e["tags"]),
                 sound_tag(ex["audio"]),
             ])
             example_count += 1
