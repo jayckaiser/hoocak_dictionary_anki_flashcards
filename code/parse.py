@@ -6,13 +6,12 @@ necessary to fix or refine the parsing.
 
 Usage:   python code/parse.py
 Outputs (in ./out/):
-    vocab.tsv      one row per dictionary entry
-    examples.tsv   one row per example sentence (linked to its entry)
+    cards.tsv      vocabulary entries and their example sentences, interleaved
     corpus.jsonl   lemma payloads, including example sentences and audio URLs
 
 TSV columns (no header row; Anki reads the #columns line instead):
-    vocab:    entry_id, Learnable, Definition, pos, domains, kind, variants, Extra, tags, Audio
-    examples: entry_id, parent_id, Learnable, Definition, Extra, tags, Audio
+    cards:    entry_id, parent_id, Learnable, Definition, pos, domains, kind,
+              variants, Extra, tags, Audio
 """
 import csv
 import html
@@ -37,16 +36,9 @@ FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
 MODAL_RE = re.compile(r'openModal\("([^"]*)",\s*"(\d+)"\)')
 
-VOCAB_COLS = [
-    "entry_id", "Learnable", "Definition",
-    "pos", "domains", "kind", "variants",
-    "Extra", "tags",
-    "Audio"
-]
-EX_COLS = [
+CARD_COLS = [
     "entry_id", "parent_id", "Learnable", "Definition",
-    "Extra", "tags",
-    "Audio"
+    "pos", "domains", "kind", "variants", "Extra", "tags", "Audio"
 ]
 
 
@@ -272,31 +264,31 @@ def main() -> None:
     # Format the outputs as JSONL payloads and TSV flashcards
     OUT_DIR.mkdir(exist_ok=True)
 
-    vocab_rows, ex_rows = [], []
+    card_rows = []
+    example_count = 0
     for e in entries:
-        # Write the vocab flashcards...
+        # Vocabulary and example notes share one Anki note type and field set.
         esc = lambda t: html.escape(t, quote=False)  # Escape if HTML is applied
-        vocab_rows.append([
-            e["entry_id"], e["lemma"], esc(e["definition"]),
+        card_rows.append([
+            e["entry_id"], "", e["lemma"], esc(e["definition"]),
             esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
             esc(", ".join(e["variants"])),
             e["notes_html"], " ".join(e["tags"]),
             sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
         ])
 
-        # And the example sentences...
-        # (Note that if more sentences are added later, these indexes will break!)
+        # Keep each entry's examples immediately after its vocabulary row.
         for idx, ex in enumerate(e["examples"], 1):
-            ex_rows.append([
-                f"{e['entry_id']}-{idx}", e["entry_id"],
-                ex["hoocak"], ex["english"],
+            card_rows.append([
+                f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
+                "", "", "", "",
                 f"<b>{e['lemma']}</b>: {esc(e['definition'])}", " ".join(e["tags"]),
                 sound_tag(ex["audio"]),
-        ])
+            ])
+            example_count += 1
 
     # Write all files to disk.
-    write_tsv(OUT_DIR / "vocab.tsv", VOCAB_COLS, vocab_rows)
-    write_tsv(OUT_DIR / "examples.tsv", EX_COLS, ex_rows)
+    write_tsv(OUT_DIR / "cards.tsv", CARD_COLS, card_rows)
     with (OUT_DIR / "corpus.jsonl").open("w", encoding="utf-8") as f:
         for e in entries:
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
@@ -308,12 +300,12 @@ def main() -> None:
         Files parsed:        {len(files)}
         Entries:             {len(entries)}
           affixes/clitics:   {sum(e['kind'] != 'word' for e in entries)}
-        Example sentences:   {len(ex_rows)}
+        Example sentences:   {example_count}
         Duplicate IDs skipped: {dup_ids}
         Warnings:            {len(warnings)}
         {warnings_str}
 
-        Wrote {OUT_DIR}/vocab.tsv, {OUT_DIR}/examples.tsv, {OUT_DIR}/corpus.jsonl
+        Wrote {OUT_DIR}/cards.tsv, {OUT_DIR}/corpus.jsonl
     """)
     sys.stdout.write(summary)
     sys.stdout.flush()

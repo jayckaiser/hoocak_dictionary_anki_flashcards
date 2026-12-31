@@ -84,7 +84,7 @@ python code/parse.py                  # offline: build the output files
 
 ## Output files
 
-`parse.py` writes three files to `out/`.
+`parse.py` writes two files to `out/`.
 
 ### `corpus.jsonl`
 
@@ -103,37 +103,33 @@ The complete record: one JSON object per line, one line per dictionary entry.
 | `audio_male`, `audio_female` | Links to audio files (not downloaded) |
 | `examples` | List of `{hoocak, english, audio}` objects |
 
-### `vocab.tsv` and `examples.tsv`
+### `cards.tsv`
 
-The same data flattened into the two shapes Anki imports. They are separate because vocabulary entries and example sentences become different kinds of Anki notes, and one entry can have any number of sentences.
+Vocabulary entries and example sentences are flattened into one UTF-8, tab-separated file for import into a shared Anki note type. Each row has these fields:
 
-| File | One row is | Columns |
-|---|---|---|
-| `vocab.tsv` | a dictionary entry | `entry_id`, `lemma`, `pos`, `definition`, `domains`, `variants`, `notes`, `kind`, `audio_male`, `audio_female` |
-| `examples.tsv` | an example sentence | `example_id`, `entry_id`, `hoocak`, `english`, `lemma`, `definition`, `audio` |
+`entry_id`, `parent_id`, `Learnable`, `Definition`, `pos`, `domains`, `kind`, `variants`, `Extra`, `tags`, `Audio`
 
-`example_id` is the entry ID plus a counter (for example `686748-1`), and `entry_id` links each sentence to its parent entry. The `lemma` and
-`definition` columns on `examples.tsv` repeat the parent entry's values so the back of a sentence card can show the dictionary form and its meaning.
+Rows are ordered as each vocabulary entry followed immediately by its example sentences. A vocabulary row has an empty `parent_id`; each example row gets a unique ID formed from the entry ID and a counter (for example `686748-1`) and has its parent entry ID in `parent_id`. Fields not used for a particular row type are blank. The example's `Extra` repeats the parent lemma and definition.
 
-Both files are UTF-8, tab-separated, and begin with `#` header lines that newer versions of Anki (2.1.54+) read to set the separator, the unique-ID column, and the column names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
+The file begins with `#` header lines that Anki 2.1.54+ reads to set the separator, HTML handling, unique-ID column, tags column, and field names. Set `ANKI_HEADERS = False` at the top of `parse.py` for older versions.
 
 ### Sample files
  
-The [`samples/`](samples/) folder holds small example versions of all three files so you can see the exact format without running anything.
+The [`samples/`](samples/) folder holds small synthetic examples of both output files so you can see the format without running anything.
 **They contain synthetic placeholder data only. No real dictionary content is included.**
-They were produced by running the real parser on made-up HTML, and they show:
+They show:
  
-- a regular entry with two example sentences, a variant, and audio links,
+- a regular entry with two example sentences and a variant,
 - an affix entry (the `-` marker, with `kind` set to `affix/clitic`),
 - an entry with two numbered senses and no example sentences.
 
 ## Importing into Anki
 
-1. Create a note type for vocabulary and one for example sentences, with fields matching the columns above.
-2. In Anki, choose **File → Import** and select `vocab.tsv`, then the vocabulary note type and a deck.
-3. Check the column-to-field mapping and import. Repeat for `examples.tsv`.
+1. Create one shared note type with fields matching the `cards.tsv` columns above.
+2. In Anki, choose **File → Import** and select `cards.tsv`, then choose the shared note type and a deck.
+3. Check the column-to-field mapping and import.
 
-The first column acts as each note's unique ID, so re-importing a corrected file updates existing notes without duplicating them or losing review history.
+The first column acts as each note's unique ID, so re-importing a corrected file updates existing notes without duplicating them or losing review history. When switching from the former separate files, ensure the shared note type's fields and templates are configured before importing.
 
 ## Known limitations
 
