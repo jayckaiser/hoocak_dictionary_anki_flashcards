@@ -38,6 +38,9 @@
 			</div>
 		{{/Audio}}
 
+		<button id="suggested-rating" class="membtn suggested-rating" type="button" onclick="autorateSuggestedRating()" hidden disabled>
+			Next Card
+		</button>
 	</div>	
 </div>
 
@@ -305,7 +308,7 @@ async function setCorrectClass() {
 }
 setCorrectClass().then(() => {
 	if (wrap.classList.contains('correct')) {
-		highlightGood();
+		highlightSuggestedRating();
 	} else {
 		highlightAgain();
 		if (Qmode === "mchoice") {
@@ -331,6 +334,7 @@ setCorrectClass().then(() => {
 			}
 		}
 	}
+	updateSuggestedRatingButton();
 });
 
 //timeout flip
@@ -342,7 +346,7 @@ function MemFlip(toInfo = false) {
 	try {clearTimeout(activeTimeout)} catch (err) {};
 
 	if (wrap.classList.contains("correct") && !toInfo && !infoOnCorrect && platform !== 'ios') {
-		autorateGood();
+		autorateSuggestedRating();
 	} else {
 		putOnCD();
 
@@ -351,7 +355,7 @@ function MemFlip(toInfo = false) {
 		setTimeout(()=>window.scrollTo(0, 0), 1);
 		flipBtn.onclick = ()=>{
 			if (wrap.classList.contains("correct")) {
-				autorateGood();
+				autorateSuggestedRating();
 			} else if (wrap.classList.contains("wrong") || wrap.classList.contains("soclose")) {
 				autorateAgain();
 			} else {
@@ -394,6 +398,76 @@ function highlightGood() {
 		}
 	}
 }
+function highlightHard() {
+	if (platform === "ankiweb") {
+		const ankiwebButtons = document.querySelectorAll('.btn.btn-primary.btn-lg');
+		if (ankiwebButtons.length === 4) {
+			ankiwebButtons[1].classList.add('preselected');
+			ankiwebButtons[1].focus();
+			ankiwebButtons[1].blur();
+		} else {
+			console.log(`incorrect number of answer buttons (&{ankiwebButtons.length})`);
+		}
+	}
+}
+function hasYellowWarning() {
+	return wrap.classList.contains("diacritic-only") ||
+		!!document.querySelector(".mem-alert .diacritic-diff, #spelldiff .diacritic-diff");
+}
+function getSuggestedRating() {
+	if (!userAns.trim()) return null;
+	if (wrap.classList.contains("correct")) {
+		return hasYellowWarning() ? "hard" : "good";
+	}
+	if (wrap.classList.contains("wrong") || wrap.classList.contains("soclose")) {
+		return "again";
+	}
+	return null;
+}
+function updateSuggestedRatingButton() {
+	const button = document.getElementById("suggested-rating");
+	if (!button) return;
+	if (!["desk", "android", "ankiweb"].includes(platform)) {
+		button.hidden = true;
+		button.disabled = true;
+		return;
+	}
+	const rating = getSuggestedRating();
+	button.hidden = !rating;
+	button.disabled = !rating;
+	if (!rating) {
+		button.removeAttribute("data-rating");
+		button.removeAttribute("aria-label");
+		return;
+	}
+	button.dataset.rating = rating;
+	button.setAttribute("aria-label", `Next Card. Suggested rating: ${rating}.`);
+	button.textContent = "Next Card";
+}
+function highlightSuggestedRating() {
+	const rating = getSuggestedRating();
+	if (rating === "again") {
+		highlightAgain();
+	} else if (rating === "hard") {
+		highlightHard();
+	} else if (rating === "good") {
+		highlightGood();
+	}
+	updateSuggestedRatingButton();
+}
+function autorateSuggestedRating() {
+	const rating = getSuggestedRating();
+	if (!rating) return;
+	const button = document.getElementById("suggested-rating");
+	if (button) button.disabled = true;
+	if (rating === "again") {
+		autorateAgain();
+	} else if (rating === "hard") {
+		autorateHard();
+	} else if (rating === "good") {
+		autorateGood();
+	}
+}
 function autorateAgain() {
 		flipBtn.onclick = null;
 		if (platform === 'desk') {
@@ -415,6 +489,17 @@ function autorateGood() {
 			awRate(3);
 		}
 		console.log("🟢 autorated 'good'");
+}
+function autorateHard() {
+		flipBtn.onclick = null;
+		if (platform === 'desk') {
+			pycmd('ease2');
+		} else if (platform === 'android') {
+			buttonAnswerEase2();
+		} else if (platform === 'ankiweb') {
+			awRate(2);
+		}
+		console.log("🟡 autorated 'hard'");
 }
 </script>
 
@@ -642,6 +727,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     wrap.classList.remove("wrong", "soclose", "correct", "diacritic-only", "exact-answer");
     document.querySelectorAll(".btn.preselected").forEach(b => b.classList.remove("preselected"));
     spellDiff.innerHTML = "";
+    updateSuggestedRatingButton();
   }
 
   function adjust() {
@@ -662,6 +748,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     if (wrap.classList.contains("correct") && !diacriticAnswer) {
       if (sameSpelling) wrap.classList.add("exact-answer");
       if (markedDiff.hasToleratedDifference) spellDiff.innerHTML = markedDiff.html;
+      updateSuggestedRatingButton();
       return;
     }
     if (!sameSpelling && !(IGNORE_SPECIAL_DIACRITICS &&
@@ -669,6 +756,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
       if (markedDiff.hasToleratedDifference) {
         spellDiff.innerHTML = markedDiff.html;
       }
+      updateSuggestedRatingButton();
       return;
     }
 
@@ -677,7 +765,7 @@ document.querySelectorAll('.card-content.back a.replay-button').forEach((a) => {
     if (sameSpelling) wrap.classList.add("exact-answer");
     if (diacriticAnswer) wrap.classList.add("diacritic-only");
     if (markedDiff.hasToleratedDifference) spellDiff.innerHTML = markedDiff.html;
-    highlightGood();
+    highlightSuggestedRating();
     if (!sameSpelling && !diacriticAnswer && !markedDiff.hasToleratedDifference) {
       spellDiff.innerHTML =
         stringDiff(bare(corrAns), bare(userAns)).diff + " (accepted, but check the spelling)";

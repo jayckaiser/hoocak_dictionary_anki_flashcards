@@ -159,6 +159,8 @@ The current templates are in [`anki_templates/`](anki_templates/):
 
 In Anki, open **Tools → Manage Note Types**, select the shared note type, choose **Cards**, and paste the Front and Back files into their matching template panels and the CSS file into **Styling**. The typing/word-selection toggle stays on the chosen mode for the current study session. In word-selection mode, vocabulary cards show up to six headword choices; example cards continue to use shuffled word tiles.
 
+On Anki Desktop, AnkiWeb, and AnkiDroid, the back has a suggested-rating button that shows Again, Hard, or Good and applies that rating when clicked. AnkiMobile on iOS does not expose a supported template API for submitting a rating, so the button is omitted there and its native rating controls should be used. On Desktop, Enter and Space are handled by Anki itself rather than the card template: with **Spacebar rates card** enabled, either key rates the answer as Good; disabled, neither key rates the answer. Use the suggested-rating button for conditional grading, or standard 1–4 rating shortcuts for manual grading. Tapping native rating buttons remains a manual choice.
+
 Following the conventions of the [Pan-Siouxan Keyboard](https://www.hoocak.org/pan-siouan-keyboard/), special characters can be typed directly:
 - Add a wookąnąk: `s;;`, `z;;`, `g;;` -> `š`, `ž`, `ǧ`
 - Add a sįįc: `a;/`, `i;/`, `u;/` -> `ą`, `į`, `ų`
