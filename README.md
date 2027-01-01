@@ -153,12 +153,15 @@ The first column acts as each note's unique ID, so re-importing a corrected file
 
 The current templates are in [`anki_templates/`](anki_templates/):
 
+- [`Hoocak Cloze Front.html`](anki_templates/Hoocak%20Cloze%20Front.html), [`Hoocak Cloze Back.html`](anki_templates/Hoocak%20Cloze%20Back.html), and [`Hoocak Cloze Styling.css`](anki_templates/Hoocak%20Cloze%20Styling.css) — a sentence-context card for a separate native Anki Cloze note type.
 - [`Memrise (Lτ) Hoocak - Front.html`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Front.html) — question, typing interface, on-screen keyboard, and answer-mode toggle.
 - [`Memrise (Lτ) Hoocak - Listening Front.html`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Listening%20Front.html) — audio-first typing question for notes with an `Audio` field.
 - [`Memrise (Lτ) Hoocak - Back.html`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Back.html) — answer, definition, Extra, audio, and grading feedback.
 - [`Memrise (Lτ) Hoocak - Styling.css`](anki_templates/Memrise%20%28L%CF%84%29%20Hoocak%20-%20Styling.css) — layout, themes, colors, and fonts.
 
 In Anki, open **Tools → Manage Note Types**, select the shared note type, choose **Cards**, and paste the Front and Back files into their matching template panels and the CSS file into **Styling**. To add listening practice, add another card type to this same note type, paste `Memrise (Lτ) Hoocak - Listening Front.html` into its Front template, and use the same Back template and Styling. This card plays the note's `Audio` in place of the English `Definition` and asks the learner to provide its `Learnable` text; it is generated only for notes with both fields populated. It uses the same typing/word-selection toggle and saved mode preference as regular cards. In word-selection mode, vocabulary cards show up to six headword choices; example cards continue to use shuffled word tiles.
+
+Sentence-context Cloze cards use a separate Anki note type based on Anki's **Cloze** type. Add fields named `Text`, `Translation`, and `Audio`; paste the `Hoocak Cloze` Front and Back files into the card templates and the matching Styling file into **Styling**. `Text` must contain an Anki deletion such as `A sample sentence with {{c1::a hidden word}}.` The front displays the sentence with its deletion hidden. After revealing the answer, the back shows the complete sentence, translation, and audio when present. The current `cards.tsv` generator does not yet create these Cloze notes; target-word selection and Cloze export will be added separately.
 
 On Anki Desktop, AnkiWeb, and AnkiDroid, the back of each card has a "Next Card" button that automatically applies a status to the card depending on the user's answer (i.e., green: "Good", yellow: "Hard", red: "Again"). AnkiMobile on iOS does not expose a supported template API for submitting a rating, so the button is omitted there and its native rating controls should be used instead. On Desktop, Enter and Space are handled by Anki itself rather than the card template: with **Spacebar rates card** enabled, either key rates the answer as Good; disabled, neither key rates the answer. Use the suggested-rating button for conditional grading, or standard 1–4 rating shortcuts for manual grading. Tapping native rating buttons remains a manual choice.
 
@@ -200,3 +203,12 @@ All dictionary content belongs to the Ho-Chunk Nation. See the dictionary's own 
 Project-authored code in this repository is released under the MIT License. The HTML templates also include upstream code from Eltaurus's Anki Card Templates; those portions retain their GPLv3 notices and terms, as described above.
 
 The license covers the code only. It does not cover the content of the Ho-Chunk Online Dictionary, which belongs to the Ho-Chunk Nation. Using this code does not grant permission to collect, use, or share that content, and anyone running it is responsible for following the Nation's terms and guidance.
+
+## Ideas for future improvements
+
+- **Listening-first cards** — Play a Hoocąk recording before showing the word; ask learners to identify or type what they heard. This makes the existing audio useful for active listening, not just replay.
+- **Sentence-context practice** — Hide the target word in an example sentence and have learners recall it. Reveal the full sentence, translation, and audio after answering.
+- **A beginner-to-advanced path** — Start with recognition or multiple choice, then progress to typing, listening, and sentence production. Let learners filter by domain or part of speech as they go.
+- **Focused spelling review** — Track whether a yellow warning involved nasality, haceks, vowel length, or spacing, and offer targeted practice for recurring trouble spots.
+- **Small grammar and morphology lessons** — Add cards for productive affixes, clitics, and common word patterns, paired with examples rather than isolated definitions.
+- **Simpler setup for new learners** — Provide a short starter deck and a guided import/audio setup so someone can begin studying without first understanding the project workflow.
