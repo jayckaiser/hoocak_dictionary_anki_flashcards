@@ -1409,14 +1409,23 @@ a.replay-button.failed {
   width: 9rem;
 }
 
-#HintButton {
+#HintButton,
+.show-answer-button,
+.suggested-rating {
+  font-family: inherit;
   font-size: 1.125rem;
   font-weight: 700;
-  width: 7rem;
-  
-  padding: 0 1rem;
+  line-height: calc(3rem - 2 * var(--border-width));
   width: max-content;
+  padding: 0 1rem;
+}
+#HintButton {
   margin-left: 2rem;
+}
+.show-answer-button,
+.suggested-rating {
+  display: block;
+  margin: 1rem auto;
 }
 #scr-keyboard.large #HintButton {
   font-size: 1.25rem;
@@ -1799,31 +1808,6 @@ mjx-merror {
   display: block;
   width: 1.25rem;
   height: 1.25rem;
-}
-.suggested-rating {
-  width: calc(100% - 1rem);
-  max-width: 24rem;
-  height: auto;
-  min-height: 3rem;
-  margin: 1rem auto;
-  padding: 0.6rem 1rem;
-  font-size: 1rem;
-  line-height: 1.25;
-}
-.suggested-rating[data-rating="again"] {
-  background: var(--col-wrong-border);
-  border-color: var(--col-wrong-border);
-  color: var(--col-wrong-text);
-}
-.suggested-rating[data-rating="hard"] {
-  background: var(--mem-yellow);
-  border-color: var(--mem-yellow);
-  color: var(--col-text);
-}
-.suggested-rating[data-rating="good"] {
-  background: var(--col-correct-border);
-  border-color: var(--col-correct-border);
-  color: var(--col-correct-text);
 }
 .suggested-rating:disabled {
   cursor: default;
