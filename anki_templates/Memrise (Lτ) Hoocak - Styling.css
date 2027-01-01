@@ -1418,6 +1418,16 @@ a.replay-button.failed {
   width: max-content;
   margin-left: 2rem;
 }
+.show-answer-button {
+  display: block;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  width: 7rem;
+  padding: 0 1rem;
+  width: max-content;
+  margin: 1rem auto;
+}
 #scr-keyboard.large #HintButton {
   font-size: 1.25rem;
   width: 7rem;

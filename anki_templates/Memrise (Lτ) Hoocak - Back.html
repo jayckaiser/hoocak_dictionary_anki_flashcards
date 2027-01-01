@@ -415,7 +415,7 @@ function hasYellowWarning() {
 		!!document.querySelector(".mem-alert .diacritic-diff, #spelldiff .diacritic-diff");
 }
 function getSuggestedRating() {
-	if (!userAns.trim()) return null;
+	if (!userAns.trim()) return "again";
 	if (wrap.classList.contains("correct")) {
 		return hasYellowWarning() ? "hard" : "good";
 	}
