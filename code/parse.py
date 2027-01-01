@@ -32,6 +32,7 @@ from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
 
 ANKI_HEADERS = True  # '#...' lines read by Anki 2.1.54+; set False for older Anki
+AUDIO_EXTENSION = "opus"  # Default: MP3
 
 FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
@@ -277,7 +278,8 @@ def main() -> None:
             esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
             esc(", ".join(e["variants"])),
             e["notes_html"], choice_options[e["entry_id"]], " ".join(e["tags"]),
-            sound_tag(e["audio_male"]) + sound_tag(e["audio_female"]),  # Merge male and female audio samples.
+            sound_tag(e["audio_male"], AUDIO_EXTENSION)
+            + sound_tag(e["audio_female"], AUDIO_EXTENSION),  # Merge male and female audio samples.
         ])
 
         # Keep each entry's examples immediately after its vocabulary row.
@@ -286,7 +288,7 @@ def main() -> None:
                 f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
                 "", "", "", "",
                 f"<b>{e['lemma']}</b>: {esc(e['definition'])}", "", " ".join(e["tags"]),
-                sound_tag(ex["audio"]),
+                sound_tag(ex["audio"], AUDIO_EXTENSION),
             ])
             example_count += 1
 
