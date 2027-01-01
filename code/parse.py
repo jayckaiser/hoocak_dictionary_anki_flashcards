@@ -13,7 +13,6 @@ TSV columns (no header row; Anki reads the #columns line instead):
     cards:    entry_id, parent_id, Learnable, Definition, pos, domains, kind,
               variants, Extra, Choices, tags, Audio
 """
-import argparse
 import csv
 import html
 import json
@@ -33,7 +32,7 @@ from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
 
 ANKI_HEADERS = True  # '#...' lines read by Anki 2.1.54+; set False for older Anki
-AUDIO_EXTENSION = "mp3"  # Set to "opus" when using converted audio files
+AUDIO_EXTENSION = "opus"  # Default: MP3
 
 FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")
@@ -239,15 +238,6 @@ def write_tsv(path: Path, cols: list, rows: list) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build Anki files from cached dictionary pages.")
-    parser.add_argument(
-        "--audio-extension",
-        choices=("mp3", "opus"),
-        default=AUDIO_EXTENSION,
-        help=f"audio extension to reference in cards.tsv (default: {AUDIO_EXTENSION})",
-    )
-    args = parser.parse_args()
-
     # Sort cached files into Hoocak alphabetical order.
     files = sorted((p for p in CACHE_DIR.glob("*.html") if FILE_RE.match(p.name)), key=sort_key)
     if not files:
@@ -288,8 +278,8 @@ def main() -> None:
             esc(e["pos"]), esc("; ".join(e["domains"])), e["kind"],
             esc(", ".join(e["variants"])),
             e["notes_html"], choice_options[e["entry_id"]], " ".join(e["tags"]),
-            sound_tag(e["audio_male"], args.audio_extension)
-            + sound_tag(e["audio_female"], args.audio_extension),  # Merge male and female audio samples.
+            sound_tag(e["audio_male"], AUDIO_EXTENSION)
+            + sound_tag(e["audio_female"], AUDIO_EXTENSION),  # Merge male and female audio samples.
         ])
 
         # Keep each entry's examples immediately after its vocabulary row.
@@ -298,7 +288,7 @@ def main() -> None:
                 f"{e['entry_id']}-{idx}", e["entry_id"], ex["hoocak"], ex["english"],
                 "", "", "", "",
                 f"<b>{e['lemma']}</b>: {esc(e['definition'])}", "", " ".join(e["tags"]),
-                sound_tag(ex["audio"], args.audio_extension),
+                sound_tag(ex["audio"], AUDIO_EXTENSION),
             ])
             example_count += 1
 

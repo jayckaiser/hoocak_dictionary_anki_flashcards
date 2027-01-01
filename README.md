@@ -66,7 +66,6 @@ python code/fetch.py                  # test run: at most 3 requests by default
 python code/fetch.py --max 100        # up to 100 requests this run
 
 python code/parse.py                  # offline: build cards.tsv and corpus.jsonl
-python code/parse.py --audio-extension opus  # reference converted OPUS files instead of default MP3s
 
 python code/audio.py --dry-run        # show remaining audio downloads; calls nothing
 python code/audio.py                  # test run: at most 3 files by default
@@ -123,7 +122,11 @@ The file begins with `#` header lines that Anki 2.1.54+ reads to set the separat
 
 `audio.py` downloads MP3s from the recording URLs in `corpus.jsonl` and saves them under `raw/audio/`. Previously downloaded files are reused, and URLs reported as unavailable are listed in `raw/audio/_missing.tsv`.
 
-The generated `cards.tsv` contains Anki sound references in its `Audio` column only when the corresponding file exists in `raw/audio/`. By default, `parse.py` looks for MP3 files. Use `python code/parse.py --audio-extension opus` or set `AUDIO_EXTENSION = "opus"` near the top of `code/parse.py` to use converted OPUS files. Converted files must keep the same base names and use the `.opus` extension. This only changes the filenames referenced by the cards; it does not convert the audio. To include playback in Anki:
+The generated `cards.tsv` contains Anki sound references in its `Audio` column only when the corresponding file exists in `raw/audio/`. By default, `parse.py` looks for MP3 files.
+
+*Note that I have manually converted all MP3 files into OPUS files to save disk space. By using a bitrate of 24, I have shrunk the total audio filesize from 726MB to 148MB. The file extension to use can be toggled by setting `AUDIO_EXTENSION = "opus"` in `code/parse.py`.*
+
+To include playback in Anki:
 
 1. Generate `corpus.jsonl` with `parse.py`, then download the desired recordings with `audio.py`.
 2. Run `parse.py` again to write sound tags into `cards.tsv`.
