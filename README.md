@@ -122,7 +122,7 @@ The file begins with `#` header lines that Anki 2.1.54+ reads to set the separat
 
 `audio.py` downloads MP3s from the recording URLs in `corpus.jsonl` and saves them under `raw/audio/`. Previously downloaded files are reused, and URLs reported as unavailable are listed in `raw/audio/_missing.tsv`.
 
-The generated `cards.tsv` contains `[sound:filename.mp3]` references in its `Audio` column only when the corresponding file exists in `raw/audio/`. To include playback in Anki:
+The generated `cards.tsv` contains Anki sound references in its `Audio` column only when the corresponding file exists in `raw/audio/`. By default, `parse.py` looks for MP3 files. To use converted OPUS files, set `AUDIO_EXTENSION = "opus"` near the top of `code/parse.py`; converted files must keep the same base names and use the `.opus` extension. This only changes the filenames referenced by the cards; it does not convert the audio. To include playback in Anki:
 
 1. Generate `corpus.jsonl` with `parse.py`, then download the desired recordings with `audio.py`.
 2. Run `parse.py` again to write sound tags into `cards.tsv`.

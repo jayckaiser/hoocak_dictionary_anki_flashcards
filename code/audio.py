@@ -83,11 +83,12 @@ def local_name(url: str) -> str:
     return path.parts[-1]
 
 
-def sound_tag(url) -> str:
+def sound_tag(url, extension: str = "mp3") -> str:
     """'[sound:name]' for Anki if the file has been downloaded, otherwise ''."""
     if not url:
         return ""
-    path = AUDIO_DIR / local_name(url)
+    suffix = extension if extension.startswith(".") else f".{extension}"
+    path = (AUDIO_DIR / local_name(url)).with_suffix(suffix)
     return f"[sound:{path.name}]" if path.exists() and path.stat().st_size > 0 else ""
 
 
