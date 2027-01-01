@@ -1820,21 +1820,6 @@ mjx-merror {
   font-size: 1rem;
   line-height: 1.25;
 }
-.suggested-rating[data-rating="again"] {
-  background: var(--col-wrong-border);
-  border-color: var(--col-wrong-border);
-  color: var(--col-wrong-text);
-}
-.suggested-rating[data-rating="hard"] {
-  background: var(--mem-yellow);
-  border-color: var(--mem-yellow);
-  color: var(--col-text);
-}
-.suggested-rating[data-rating="good"] {
-  background: var(--col-correct-border);
-  border-color: var(--col-correct-border);
-  color: var(--col-correct-text);
-}
 .suggested-rating:disabled {
   cursor: default;
 }
