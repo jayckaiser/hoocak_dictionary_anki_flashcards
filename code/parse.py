@@ -32,7 +32,7 @@ from survey import PREFIXES, CACHE_DIR, OUT_DIR
 
 
 ANKI_HEADERS = True  # '#...' lines read by Anki 2.1.54+; set False for older Anki
-AUDIO_EXTENSION = "opus"  # Default: MP3
+AUDIO_EXTENSION = "ogg"  # Default: MP3
 
 FILE_RE = re.compile(r"^L_(.+)_(\d+)\.html$")
 CARD_SPLIT = re.compile(r"""<div class=['"]card['"]\s*>""")

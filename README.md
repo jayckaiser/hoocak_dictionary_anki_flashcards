@@ -124,7 +124,7 @@ The file begins with `#` header lines that Anki 2.1.54+ reads to set the separat
 
 The generated `cards.tsv` contains Anki sound references in its `Audio` column only when the corresponding file exists in `raw/audio/`. By default, `parse.py` looks for MP3 files.
 
-*Note that I have manually converted all MP3 files into OPUS files to save disk space. By using a bitrate of 24, I have shrunk the total audio filesize from 726MB to 148MB. The file extension to use can be toggled by setting `AUDIO_EXTENSION = "opus"` in `code/parse.py`.*
+*Note that I have manually converted all MP3 files into OPUS .ogg files to save disk space. By using a bitrate of 24, I have shrunk the total audio filesize from 726MB to 148MB. The file extension to use can be toggled by setting `AUDIO_EXTENSION = "ogg"` in `code/parse.py`.*
 
 To include playback in Anki:
 
