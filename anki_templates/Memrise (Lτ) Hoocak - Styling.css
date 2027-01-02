@@ -1813,11 +1813,11 @@ mjx-merror {
   cursor: default;
 }
 .suggested-rating[data-rating="again"] {
-  color: var(--col-wrong-border);
+  color: var(--col-wrong-text);
 }
 .suggested-rating[data-rating="hard"] {
   color: var(--mem-yellow);
 }
 .suggested-rating[data-rating="good"] {
-  color: var(--col-correct-border);
+  color: var(--col-correct-text);
 }
